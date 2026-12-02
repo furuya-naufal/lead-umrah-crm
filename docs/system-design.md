@@ -1,0 +1,455 @@
+# 04 — System Design (Web App)
+
+> Hasil session 🏗️ System Design. Dibangun bertahap, satu bagian per giliran. Sumber: PRD v0.1 (https://claude.ai/artifact/Fajk4ijzUDRmJkJXkx8Rjh) + 00-konteks-bersama.md.
+
+| # | Bagian | Status |
+|---|---|---|
+| 1 | Tech stack final | ✅ Final (2 Des 2026) |
+| 2 | ERD / skema database | ✅ Final (2 Des 2026) |
+| 3 | Alur WABA (webhook → rule engine → DB → PWA → balasan agen) | ✅ Final (2 Des 2026) — mode mock default (3d) |
+| 4 | Daftar API endpoint | ✅ Draft (2 Des 2026) |
+| 5 | Rule engine COLD/WARM/HOT + keyword matcher Smart Reply | ✅ Final (2 Des 2026) |
+| 6 | CLAUDE.md baru untuk repo Web App | ⏳ Berikutnya |
+
+---
+
+## 1. Tech stack final (2 Des 2026)
+
+| Lapisan | Pilihan | Alasan |
+|---|---|---|
+| Frontend | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui; PWA via manifest + service worker | Standar industri, komponen UI siap pakai, satu bahasa (TS) di semua lapisan. Output v0.app memakai stack yang sama, jadi bisa langsung dipakai. |
+| Backend | Next.js Route Handlers di Vercel (webhook WABA, kirim pesan, simulator, reset demo) | Satu repo, tanpa server terpisah. |
+| Logika inti | Rule engine + keyword matcher sebagai modul TypeScript murni di `/lib`, dites pakai Vitest | Bisa dites tanpa UI/DB. Precision/recall dan akurasi untuk BAB 4 diukur dari test ini. |
+| Database + Auth | Supabase `lead-umrah-crm` (id `dtatnvbwymzsrfihlsju`, Singapore): Postgres + Auth + RLS + Realtime | Dipakai ulang. Realtime bikin inbox ter-update tanpa refresh. |
+| Integrasi | WhatsApp Cloud API, nomor tes Meta, token permanen via System User | Token sementara kedaluwarsa 24 jam. |
+| Testing | Vitest (unit: rule engine & matcher) + checklist functional testing manual | |
+| Deploy | Vercel Hobby, auto-deploy dari GitHub | Gratis. Webhook butuh URL HTTPS publik, dan Vercel menyediakannya. |
+| Tools | VS Code + Claude Code + Git/GitHub; v0.app untuk eksplorasi layout | Antigravity ditolak (agen Gemini bentrok dengan Claude Code). |
+
+**Ditolak:** Supabase Edge Functions untuk webhook (runtime Deno = hal baru lagi untuk dipelajari); HTML/vanilla JS (kurang bobot CS, sesuai pivot).
+
+**Batasan sandbox WABA:** nomor tes hanya bisa bertukar pesan dengan maks. 5 nomor penerima terverifikasi (error 131030 kalau di luar daftar). Konsekuensi desain:
+- **Mode simulator:** endpoint/halaman "simulasikan pesan masuk" yang melewati pipeline yang SAMA dengan webhook asli (normalisasi → rule engine → simpan → Realtime).
+- WABA asli dipakai untuk demo user (≤5 nomor).
+
+**Skenario SUS (keputusan user, 2 Des):** semua responden memakai **satu akun demo bersama**, supaya mereka merasakan apakah sistem membantu. Karena sesi SUS satu per satu (±15 menit), ada tombol **"Reset data demo"** yang mengembalikan data contoh (seed) sebelum tiap sesi, jadi setiap responden mulai dari kondisi yang sama. Skema tetap per-agen (`user_id` + RLS), jadi siap multi-agen walau prototype hanya pakai 1 akun.
+
+**Repo:** pakai repo lama, isinya dibuat ulang (Next.js baru). `index.html` lama tidak dipakai lagi.
+
+**UI dari v0.app (2 Des):** user sudah generate UI di v0 dan preview-nya bagus. Rencana (menunggu konfirmasi user): kode v0 dijadikan **titik awal repo** (bukan sekadar referensi gambar), karena stack-nya sama (Next.js + TS + Tailwind + shadcn/ui). Claude Code lalu: (1) audit struktur & versi paket, (2) ganti `lib/mock-data.ts` ke Supabase satu layar per sesi, (3) sesuaikan data ke keputusan terbaru (5 Jenis Paket, follow-up 3/5/7, mode mock).
+
+---
+
+## 2. ERD / skema database (FINAL, 2 Des 2026)
+
+**Keputusan user yang dipakai:**
+- Tahap pipeline: `Baru → Dihubungi → Negosiasi → DP → Closing / Batal`.
+- Jenis Paket (dropdown): Hemat / Promo · Reguler · Plus Dubai · Plus Turkey · Plus Cairo · Haji (ditambah 2 Des 14:34; disimpan di tabel, bisa ditambah agen).
+- Follow-up otomatis hari ke-3, 5, 7 dihitung dari **Tanggal Masuk** lead (jadwal **tetap**, tidak bergeser walau agen sudah chat duluan), plus follow-up manual. Hari & jam pengingat bisa diatur per agen; **default jam 09:00 WIB**. Konsepnya: setiap pagi agen diingatkan "hari ini follow-up siapa saja".
+- Data tes lama (`leads`, `interactions`) boleh dihapus dan diganti skema baru.
+
+### Diagram
+
+```mermaid
+erDiagram
+    auth_users ||--|| profiles : "1 agen"
+    profiles ||--o{ wa_accounts : punya
+    profiles ||--o{ packages : punya
+    profiles ||--o{ leads : punya
+    profiles ||--o{ faq_templates : punya
+    profiles ||--o{ category_rules : punya
+    wa_accounts ||--o{ leads : "nomor WABA penerima"
+    packages ||--o{ leads : "jenis paket"
+    leads ||--o{ messages : "chat"
+    leads ||--o{ follow_ups : "pengingat"
+    leads ||--o{ activities : "log"
+    faq_templates ||--o{ messages : "dipakai di balasan"
+
+    profiles {
+        uuid id PK "= auth.users.id"
+        text nama_agen
+        text nama_travel
+        int_array followup_days "default {3,5,7}, bisa diubah"
+        time followup_time "default 09:00, bisa diubah"
+        text timezone "default Asia/Jakarta"
+        timestamptz created_at
+    }
+    wa_accounts {
+        uuid id PK
+        uuid user_id FK
+        text phone_number_id UK "dari Meta, untuk routing webhook"
+        text display_phone
+        text waba_id
+        bool is_sandbox
+    }
+    packages {
+        uuid id PK
+        uuid user_id FK
+        text nama
+        int urutan
+        bool aktif
+    }
+    leads {
+        uuid id PK
+        uuid user_id FK
+        uuid wa_account_id FK "null jika input manual"
+        text nama
+        text no_telp "62xxx, UNIQUE(user_id,no_telp)"
+        timestamptz tanggal_masuk "pesan pertama"
+        uuid package_id FK
+        int jumlah_pax
+        text daerah
+        enum sumber "Referral|Meta Ads|Repeat Order"
+        enum kategori "COLD|WARM|HOT, default COLD"
+        bool kategori_override
+        text kategori_reason "aturan yang memicu"
+        text_array prioritas "subset Jadwal,Harga,Fasilitas"
+        text request_khusus "syarat HOT"
+        text keterangan
+        enum tahap "Baru..Batal, default Baru"
+        jsonb field_sources "auto vs manual per kolom"
+        timestamptz last_message_at
+        timestamptz last_inbound_at "jendela 24 jam WABA"
+        int unread_count
+        bool is_simulated "lead dari simulator, tidak pernah memanggil Meta"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    messages {
+        uuid id PK
+        uuid lead_id FK
+        uuid user_id FK
+        enum direction "in|out"
+        text body
+        text wa_message_id UK "anti-duplikat retry webhook"
+        enum status "received|sent|delivered|read|failed"
+        bool is_simulated
+        uuid template_id FK "null jika ketik sendiri"
+        jsonb raw "payload asli Meta"
+        timestamptz created_at
+    }
+    follow_ups {
+        uuid id PK
+        uuid lead_id FK
+        uuid user_id FK
+        timestamptz due_at
+        enum kind "auto|manual"
+        int sequence_day "3,5,7 untuk auto"
+        enum status "pending|done|skipped|cancelled"
+        text note
+        timestamptz completed_at
+    }
+    activities {
+        uuid id PK
+        uuid lead_id FK
+        uuid user_id FK
+        enum type "lead_created|message_in|message_out|category_changed|stage_changed|field_updated|followup_done"
+        jsonb payload "nilai lama -> baru"
+        timestamptz created_at
+    }
+    faq_templates {
+        uuid id PK
+        uuid user_id FK
+        text judul
+        text jawaban "boleh {nama} {paket}"
+        text_array keywords
+        bool aktif
+        int usage_count
+    }
+    category_rules {
+        uuid id PK
+        uuid user_id FK
+        text nama
+        enum rule_type "completeness|keyword"
+        enum target_kategori "COLD|WARM|HOT"
+        jsonb config "field wajib / daftar keyword"
+        int priority
+        bool aktif
+    }
+```
+
+**Revisi 2 Des, 10:00 (keputusan user):**
+- `normalization_dict` **dihapus** → ERD jadi **9 tabel**. Varian/singkatan (brp, berapa, hrg) ditulis sendiri oleh agen di daftar keyword template. Tidak ada kamus singkatan terpisah (menghindari if-condition tambahan & riset bahasa).
+- Kolom baru di `leads`: `kategori_saran` (enum COLD/WARM/HOT, null) + `kategori_saran_alasan` (text) — untuk **saran HOT** yang harus dikonfirmasi agen (lihat bagian 3 & 5).
+
+### Catatan desain
+| Topik | Keputusan | Alasan |
+|---|---|---|
+| Kolom "No" sheet recap | Tidak disimpan; dihitung saat tampil (urutan baris) | Nomor urut berubah saat filter/hapus |
+| Jenis Paket | Tabel `packages`, bukan enum | Agen bisa tambah paket tanpa ubah skema |
+| Tahap & kategori & sumber | Postgres enum | Nilai tetap, mencegah typo |
+| Follow-up | Tabel `follow_ups` (riwayat), bukan satu kolom `next_follow_up` | Bisa simpan hari 3/5/7 + manual + status selesai/lewat |
+| Kolom "otomatis" | `field_sources` jsonb, mis. `{"nama":"auto","jumlah_pax":"manual"}` | Badge "otomatis" di UI + agen tahu mana hasil sistem |
+| Duplikat pesan | `messages.wa_message_id` UNIQUE | Meta bisa kirim ulang webhook yang sama |
+| Jendela 24 jam WABA | `leads.last_inbound_at` | Balasan bebas hanya boleh ≤24 jam setelah pesan terakhir calon jamaah |
+| Funnel/konversi | Dari `leads.tahap` + riwayat `activities` (stage_changed) | Tanpa tabel tambahan |
+| Keamanan | RLS di semua tabel: `user_id = auth.uid()`. Webhook & simulator pakai service role key (server saja) | Agen hanya lihat datanya sendiri |
+| Token WABA | Di environment variable Vercel, TIDAK di database | Rahasia |
+| Reset demo | Fungsi SQL `reset_demo_data()` (hapus + seed ulang data akun demo) | Untuk sesi SUS |
+
+### Logika follow-up otomatis
+1. Lead baru dibuat → trigger DB membuat baris `follow_ups` (kind `auto`) untuk tiap hari di `profiles.followup_days`: tanggal `tanggal_masuk + N hari` pada jam `profiles.followup_time` (zona `profiles.timezone`).
+2. Jadwal **tetap** (tidak bergeser walau agen sudah chat sebelumnya). Kalau agen sudah follow-up lebih awal, cukup tap **Selesai**.
+3. Halaman **Hari Ini** = `follow_ups` status `pending` dengan `due_at` ≤ akhir hari ini (yang lewat = "Terlambat"). Ini "daftar pengingat pagi".
+4. Agen tap **Selesai** → status `done` + catat `activities`. Tap **Lewati** → `skipped`.
+5. Lead pindah ke **Closing / Batal** → semua `pending` otomatis `cancelled`.
+6. Agen bisa tambah follow-up manual kapan saja.
+7. Mengubah hari/jam di pengaturan hanya berlaku untuk lead baru (lead lama tidak dihitung ulang) — supaya sederhana.
+
+### Migrasi dari skema lama (disetujui user, 2 Des)
+Tabel lama `leads` + `interactions` (data tes `index.html`) di-drop. Skema baru dibuat lewat migration di repo (dikerjakan di sesi pertama Claude Code), lalu seed data demo.
+
+---
+
+## 3. Alur WABA (draft, 2 Des 2026)
+
+Prinsip: **satu fungsi inti `processInbound()`** dipakai oleh webhook asli DAN simulator, jadi yang dites saat SUS = yang jalan saat demo WABA asli. Sistem tidak pernah mengirim pesan sendiri.
+
+### 3a. Pesan masuk (calon jamaah → PWA)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant J as Calon jamaah (WA)
+    participant M as Meta Cloud API
+    participant W as /api/webhooks/whatsapp
+    participant S as /api/simulator/inbound
+    participant P as processInbound() di /lib
+    participant DB as Supabase (Postgres)
+    participant UI as PWA agen
+    J->>M: kirim pesan
+    M->>W: POST payload (+ X-Hub-Signature-256)
+    W->>W: cek tanda tangan pakai APP_SECRET, salah = 401
+    Note over S: Mode demo: form simulator membentuk payload yang sama
+    S->>P: payload simulasi (is_simulated = true)
+    W->>P: payload asli
+    P->>DB: cari agen lewat phone_number_id (wa_accounts)
+    P->>DB: simpan message (wa_message_id UNIQUE, duplikat = stop)
+    P->>DB: cari/buat lead by no_telp (lead baru = Baru + COLD + follow-up 3/5/7)
+    P->>P: rapikan teks (huruf kecil, buang tanda baca), ekstrak field pola sederhana
+    P->>P: rule engine: COLD/WARM otomatis, HOT hanya SARAN
+    P->>DB: update lead (field kosong/otomatis saja, kategori, last_inbound_at, unread +1) + activities
+    W-->>M: 200 OK
+    DB-->>UI: Realtime push, inbox & chat ter-update tanpa refresh
+```
+
+Langkah detail:
+1. **Verifikasi:** `GET` webhook menjawab challenge Meta (verify token). `POST` dicek HMAC-SHA256 dari raw body vs header `X-Hub-Signature-256` memakai `APP_SECRET`. Gagal = 401.
+2. **Parsing:** ambil `metadata.phone_number_id`, `contacts[0].profile.name`, `messages[]` (`from`, `id`, `timestamp`, `type`, `text.body`). Bagian `statuses[]` (sent/delivered/read) → update `messages.status` by `wa_message_id`.
+3. **Routing agen:** `phone_number_id` → `wa_accounts.user_id`. Tidak ditemukan = abaikan + log.
+4. **Anti-duplikat:** insert `messages` dengan `wa_message_id` UNIQUE; konflik = sudah diproses → berhenti (Meta bisa mengirim ulang webhook yang sama).
+5. **Lead:** upsert by `(user_id, no_telp)`. Lead baru: `tahap=Baru`, `kategori=COLD`, `tanggal_masuk=timestamp pesan`, `nama` diisi dari nama profil WA (`field_sources.nama="auto"`). Trigger DB membuat follow-up 3/5/7 + activity `lead_created`.
+6. **Ekstraksi & kategori (modul `/lib`, detail di bagian 5):** rapikan teks (huruf kecil, buang tanda baca) → ekstrak field **pola sederhana saja** (mis. "4 org", "berdua", nama paket) → isi HANYA field yang kosong atau bersumber `auto` (input manual agen tidak pernah ditimpa) → rule engine. Kalimat kompleks (mis. "istri, anak 7 th dan 1 th 10 bln") tidak dipaksa diekstrak; agen isi manual.
+   - **COLD ↔ WARM: otomatis** selama Nama + Jenis Paket + Jumlah Pax lengkap (dikonfirmasi user 2 Des 10:07).
+   - **WARM → HOT: MANUAL (keputusan user 2 Des).** Sistem hanya mengisi `kategori_saran=HOT` + `kategori_saran_alasan` (mis. "Ada request khusus: '1 keluarga 1 kamar'"). UI menampilkan **notice** — badge "Saran HOT" di Inbox, banner di Chat dengan tombol **Jadikan HOT / Abaikan**, dan ringkasan "X lead bisa masuk HOT" saat app dibuka. Agen yang memutuskan; keputusan dicatat di `activities`.
+   - Jika `kategori_override=true`, kategori tidak diubah otomatis.
+7. **Update lead:** `last_message_at`, `last_inbound_at`, `unread_count+1`; catat `activities` (message_in, field_updated, category_changed).
+8. **Balas 200** ke Meta. Jika error di tengah → balas 500 supaya Meta mengulang; langkah 4 mencegah dobel.
+9. **Realtime:** PWA berlangganan perubahan `leads` & `messages` milik agen → inbox dan chat ter-update otomatis.
+
+### 3b. Balasan agen (PWA → calon jamaah)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as PWA agen
+    participant SG as /api/leads/:id/suggestions
+    participant SD as /api/messages/send
+    participant DB as Supabase
+    participant M as Meta Cloud API
+    participant J as Calon jamaah (WA)
+    UI->>SG: buka chat
+    SG->>DB: ambil pesan masuk terakhir + faq_templates
+    SG-->>UI: 1-3 saran Smart Reply (keyword cocok di-highlight)
+    UI->>UI: agen tap saran, teks terisi ({nama},{paket} diganti), agen edit
+    UI->>SD: agen tap Kirim {lead_id, body, template_id?}
+    SD->>DB: cek login, lead milik agen, jendela 24 jam (last_inbound_at)
+    alt dalam 24 jam & lead asli
+        SD->>M: POST /{phone_number_id}/messages (type text)
+        M-->>SD: wamid
+        M->>J: pesan terkirim
+    else lead simulasi
+        SD->>SD: tidak memanggil Meta, status = sent (simulasi)
+    else lewat 24 jam
+        SD-->>UI: tolak, tampilkan tombol "Buka di WhatsApp" (wa.me)
+    end
+    SD->>DB: simpan message out + usage_count template +1 + activities
+    SD->>DB: tahap Baru otomatis jadi Dihubungi (balasan pertama)
+    DB-->>UI: Realtime update
+```
+
+Aturan:
+- **Smart Reply dihitung saat chat dibuka** (tidak disimpan). Input = pesan masuk terakhir. Dengan begitu precision/recall bisa diuji ulang kapan saja.
+- **Jendela 24 jam WABA:** balasan teks bebas hanya boleh ≤24 jam sejak pesan terakhir calon jamaah. Di luar itu WABA butuh template resmi yang disetujui Meta (tidak dibangun). Fallback: tombol **"Buka di WhatsApp"** (wa.me, dari WA agen sendiri) + opsi "Catat manual" ke log.
+- **Lead simulasi** (`is_simulated`) tidak pernah memanggil Meta.
+- **Pesan non-teks (keputusan user, 2 Des):** voice note tampil sebagai **bubble VN visual** (ikon play + gelombang + durasi; prototype boleh tidak benar-benar memutar audio). Gambar sementara tampil sebagai label `[Gambar]`; nanti bisa diganti foto asli yang disiapkan user. Lokasi/stiker = label. Non-teks tidak diproses rule engine.
+- **Status kirim** (sent → delivered → read) diperbarui dari webhook `statuses[]` dan tampil sebagai centang di chat.
+
+### 3c. Simulator & reset demo
+- `POST /api/simulator/inbound` {no_telp, nama?, teks} → membentuk objek dengan bentuk payload Meta → `processInbound()` dengan `is_simulated=true`. Hanya untuk akun yang login (bukan publik).
+- `POST /api/demo/reset` → menjalankan `reset_demo_data()` untuk akun demo: hapus data + seed ulang (lead contoh, chat, template, aturan).
+
+**Keputusan user (2 Des, 09:21):** auto Baru → Dihubungi saat balasan pertama ✅ · VN visual + gambar label ✅. Fallback "Buka di WhatsApp" di luar 24 jam: default dipakai (belum dijawab eksplisit).
+
+### 3c-bis. Prinsip Smart Reply (keputusan user, 2 Des 10:00)
+- **Input → output, keduanya ditulis agen:** input = daftar keyword (termasuk variasi/singkatan yang agen tulis sendiri), output = teks jawaban. Sistem hanya mencocokkan & menyarankan.
+- **Fokus pertanyaan awal yang tidak rancu** (mis. "berangkat dari kota apa", harga, jadwal), bukan pertanyaan kompleks.
+- **Template default hanya contoh referensi** saat akun baru, mis. judul "Kota keberangkatan" · keyword: berangkat dari, dari kota, keberangkatan · jawaban: "Keberangkatan dari Jakarta {nama}, Terminal 2F Soekarno-Hatta."
+- **Referensi penulisan:** user akan mengumpulkan pola pertanyaan dari daftar lead miliknya sendiri — **dianonimkan** (tanpa nama/nomor), hanya kalimat pertanyaan. Data yang sama bisa dipakai sebagai set uji precision/recall (±100 chat skenario, lihat PRD).
+
+### 3d. FINAL (disetujui user 2 Des, 09:26): mode WABA "as if connected" (mock)
+Alasan user: fokus riset = seberapa berdampak tool bagi agen, bukan membangun bisnis WABA baru yang butuh legal/kerja sama Meta.
+Ide user: app berjalan seolah sudah tersambung ke Meta/WABA tanpa bergantung pada setup Meta.
+- Env `WABA_MODE=mock | live`. **Default `mock`.**
+- `mock`: lapisan `lib/waba/` punya dua implementasi dengan interface sama — `MockWabaClient` (balas `wamid` palsu, lalu memalsukan status sent → delivered → read beberapa detik kemudian) dan `CloudApiClient` (Meta asli). Pesan masuk dibuat simulator dalam **format payload Meta yang persis sama**, lalu lewat `processInbound()`.
+- UI agen menampilkan status "Terhubung ke WhatsApp"; halaman simulator terpisah (dipakai peneliti, bukan responden).
+- `live`: dipakai hanya jika setup Meta selesai — bonus untuk demo, bukan syarat.
+- **Kejujuran akademik:** BAB 3/4 wajib menyebut bahwa pengujian memakai lingkungan WABA tersimulasi yang meniru format payload & alur resmi Meta Cloud API. Ke penguji jangan diklaim sebagai integrasi produksi.
+
+---
+
+## 4. Daftar API endpoint (draft, 2 Des 2026)
+
+### Prinsip
+| Aturan | Isi |
+|---|---|
+| **Tulis (write) lewat API route** | Semua perubahan data lewat Route Handler Next.js, karena ada logika: validasi, rule engine, log `activities`, pembatalan follow-up. |
+| **Baca (read) sederhana boleh langsung Supabase** | List/detail dibaca dari client pakai `supabase-js` + RLS, dan **Realtime** untuk Inbox & Chat. Endpoint baca hanya dibuat kalau ada logika (saran Smart Reply, daftar Hari Ini, funnel, export). |
+| Auth | Session Supabase (cookie, `@supabase/ssr`). Semua endpoint wajib login, kecuali webhook Meta (dicek tanda tangan). |
+| Validasi | Body divalidasi dengan Zod. |
+| Format error | `{ "error": { "code": "...", "message": "..." } }` · 400 input salah · 401 belum login · 403 bukan milik agen · 404 tidak ada · 409 duplikat · 422 aturan bisnis (mis. di luar 24 jam). |
+| Logika inti | Route hanya "kulit"; logika di `/lib` (`processInbound`, `classifyLead`, `matchTemplates`, `wabaClient`) supaya bisa dites Vitest. |
+
+### Endpoint
+| # | Method & path | Fungsi | Logika penting | Prioritas |
+|---|---|---|---|---|
+| **WABA & demo** |||||
+| 1 | `GET /api/webhooks/whatsapp` | Verifikasi webhook Meta | Cocokkan `hub.verify_token`, balas `hub.challenge` | Should (mode live) |
+| 2 | `POST /api/webhooks/whatsapp` | Terima pesan & status dari Meta | Cek `X-Hub-Signature-256` → `processInbound()` | Should (mode live) |
+| 3 | `POST /api/simulator/inbound` | Simulasi pesan masuk | Body `{no_telp, nama?, teks, tipe: text|audio|image}` → payload format Meta → `processInbound()` | Must |
+| 4 | `POST /api/demo/reset` | Reset data demo (sebelum sesi SUS) | Hanya akun demo; panggil `reset_demo_data()` | Must |
+| **Lead** |||||
+| 5 | `POST /api/leads` | Tambah lead manual | Cek duplikat `no_telp` → 409 + id lead lama; trigger follow-up 3/5/7 | Must |
+| 6 | `PATCH /api/leads/:id` | Edit kolom recap | Kolom yang diedit → `field_sources=manual`; hitung ulang COLD/WARM + saran HOT; log | Must |
+| 7 | `PATCH /api/leads/:id/stage` | Pindah tahap (geser kartu Pipeline) | Log `stage_changed`; Closing/Batal → follow-up pending dibatalkan | Must |
+| 8 | `PATCH /api/leads/:id/category` | Ubah kategori manual / terima-abaikan saran HOT | Body `{kategori?, alasan?, saran: accept|dismiss?}`; set `kategori_override`; log | Must |
+| 9 | `POST /api/leads/:id/read` | Tandai chat sudah dibaca | `unread_count = 0` | Must |
+| **Pesan & Smart Reply** |||||
+| 10 | `GET /api/leads/:id/suggestions` | Saran Smart Reply | Pesan masuk terakhir → `matchTemplates()` → maks 3 + keyword yang cocok | Must |
+| 11 | `POST /api/messages/send` | Agen kirim balasan | Body `{lead_id, body, template_id?}`; cek 24 jam (422 `outside_window`); `wabaClient` mock/live; Baru → Dihubungi; `usage_count+1`; log | Must |
+| **Follow-up** |||||
+| 12 | `GET /api/follow-ups/today` | Daftar Hari Ini | Kelompok Terlambat / Hari Ini / Besok (zona waktu agen) | Must |
+| 13 | `POST /api/leads/:id/follow-ups` | Tambah follow-up manual | Body `{due_at, note?}` | Must |
+| 14 | `PATCH /api/follow-ups/:id` | Selesai / Lewati | Body `{status: done|skipped}`; log | Must |
+| **Template Smart Reply** |||||
+| 15 | `POST /api/templates` | Buat template | `{judul, jawaban, keywords[]}` | Must |
+| 16 | `PATCH /api/templates/:id` | Edit / nonaktifkan | | Must |
+| 17 | `DELETE /api/templates/:id` | Hapus template | | Must |
+| 18 | `POST /api/templates/test` | Kotak "Coba pesan" | `{pesan}` → template yang cocok (tanpa simpan) | Must |
+| **Aturan kategori & pengaturan** |||||
+| 19 | `POST /api/category-rules` | Tambah aturan keyword (mis. "saya minat" → WARM) | | Should |
+| 20 | `PATCH /api/category-rules/:id` | Edit / on-off aturan | | Must |
+| 21 | `PATCH /api/settings` | Hari & jam follow-up | `{followup_days[], followup_time}` (berlaku untuk lead baru) | Must |
+| 22 | `POST /api/packages` · `PATCH /api/packages/:id` | Tambah / ubah Jenis Paket | | Should |
+| **Laporan** |||||
+| 23 | `GET /api/stats/funnel` | Dashboard funnel | Jumlah per tahap + konversi | Should |
+| 24 | `GET /api/leads/export` | Export Rekap ke CSV | 11 kolom sheet recap | Should |
+
+**Dibaca langsung dari Supabase (tanpa endpoint):** daftar lead Inbox/Rekap/Pipeline, detail lead, riwayat pesan, log aktivitas, daftar template, aturan, paket, pengaturan — semua dengan RLS + Realtime.
+
+**Tidak dibuat:** hapus lead (cukup tahap **Batal**; data demo dibersihkan lewat reset), broadcast, kirim otomatis.
+
+**Total:** 24 endpoint · **Must 18** · Should 6.
+
+---
+
+## 5. Rule engine COLD/WARM/HOT + keyword matcher Smart Reply (draft, 2 Des 2026)
+
+Semua di `/lib` sebagai **fungsi murni** (input sama → output sama, tanpa akses DB), supaya bisa dites Vitest dan diukur untuk BAB 4. Pendekatan: **rule-based & explainable** — setiap keputusan sistem disertai alasan yang bisa dibaca agen (bukan machine learning, karena data latih sedikit dan agen harus bisa mengubah aturannya sendiri).
+
+```
+pesan masuk ──► normalize() ──► extractFields() ──► mergeFields() ──► classifyLead() ──► simpan + notice
+                     │
+                     └────────► matchTemplates() ──► 1-3 Saran Balasan (saat chat dibuka)
+```
+
+### 5a. `normalize(text)` — merapikan teks
+1. Huruf kecil + Unicode NFKC.
+2. Buang emoji & tanda baca (angka dipertahankan): `"Brp kak?? 🙏"` → `"brp kak"`.
+3. Rapikan spasi ganda; pecah jadi token per spasi.
+4. **Light suffix stripping** (bisa dimatikan): token > 5 huruf berakhiran `-nya`, `-lah`, `-kah` dipotong (`berangkatnya` → `berangkat`). Tidak ada kamus singkatan — variasi ditulis agen di keyword (keputusan user).
+
+### 5b. `extractFields(text, packages)` — ekstraksi pola sederhana
+| Kolom | Aturan | Contoh |
+|---|---|---|
+| Jumlah Pax | Regex `(\d{1,2})\s*(org|orang|orng|pax|jamaah|jemaah)`; kata `berdua`=2, `bertiga`=3, `berempat`=4, `sendirian`=1 | "utk 4 org" → 4 |
+| Jenis Paket | Cocokkan `packages.keywords` (kolom baru) | "yg turki" → Plus Turkey |
+| Prioritas (multi) | Konstanta keyword: **Harga** (harga, biaya, brp, berapa, budget, dp, cicil) · **Jadwal** (jadwal, kapan, nama bulan) · **Fasilitas** (hotel, kamar, pesawat, maskapai, makan, fasilitas) | "hotelnya dkt masjid?" → Fasilitas |
+| Request khusus | Keyword dari `category_rules` target HOT (bisa diedit agen) | "1 keluarga 1 kamar" → "1 kamar" |
+| Nama | Hanya dari nama profil WA saat lead dibuat | — |
+| Daerah, Sumber, Keterangan | Tidak diekstrak — diisi agen | — |
+
+Kalimat kompleks ("istri, anak 7 th dan 1 th 10 bln") **tidak dipaksa** jadi angka pax.
+
+**Default `packages.keywords`:** Hemat/Promo: hemat, promo, murah · Reguler: reguler, regular · Plus Dubai: dubai · Plus Turkey: turki, turkey · Plus Cairo: cairo, kairo, mesir · Haji: haji, badal haji.
+
+### 5c. `mergeFields(lead, extracted)`
+Isi kolom hanya jika **kosong** atau `field_sources[kolom] = auto`. Kolom `manual` tidak pernah ditimpa. Prioritas digabung (union), tidak menghapus pilihan agen.
+
+### 5d. `classifyLead(lead, rules, newRequestKhusus)` — rule engine kategori
+Urutan evaluasi (berhenti pada langkah yang menentukan):
+1. **Override:** jika `kategori_override = true` → kategori tidak diubah otomatis (saran HOT tetap boleh muncul, langkah 5).
+2. **Jangan turunkan HOT:** jika kategori sekarang HOT → tetap HOT.
+3. **Aturan keyword WARM buatan agen** (opsional, default kosong; mis. "saya minat") → jika cocok dan lead COLD → WARM.
+4. **Aturan kelengkapan (default, otomatis):** Nama + Jenis Paket + Jumlah Pax terisi → **WARM**, selain itu **COLD**.
+5. **Saran HOT (tidak pernah otomatis):** jika hasil = WARM **dan** `request_khusus` terisi **dan** `kategori_saran_dismissed = false` → `kategori_saran = HOT` + alasan `"Ada request khusus: '1 kamar'"`. Request khusus baru → `kategori_saran_dismissed` di-reset ke false.
+
+Output: `{ kategori, kategori_reason, kategori_saran, kategori_saran_alasan }` — contoh reason: `"WARM: Nama, Jenis Paket, Jumlah Pax lengkap"` / `"COLD: Jumlah Pax belum ada"`. Agen tap **Jadikan HOT** → kategori HOT + log; **Abaikan** → `kategori_saran_dismissed = true` + log.
+
+### 5e. `matchTemplates(message, templates, opts)` — keyword matcher Smart Reply
+1. Normalisasi pesan masuk terakhir dan semua keyword template aktif (5a).
+2. Keyword = kata atau frasa. Cocok jika **seluruh token frasa muncul berurutan** di pesan (batas kata, bukan substring — "dp" tidak cocok dengan "dpr").
+3. **Skor template** = Σ (jumlah token tiap keyword yang cocok). Frasa panjang lebih spesifik → bobot lebih tinggi ("berangkat dari" = 2 > "dari" = 1).
+4. Ambil skor ≥ 1, urutkan skor ↓, lalu `usage_count` ↓. Kembalikan **maks 3** + daftar keyword yang cocok (untuk highlight).
+5. Isi variabel saat agen tap saran: `{nama}`, `{paket}` (kosong → dihapus rapi).
+
+Tidak ada fuzzy/typo matching di versi utama → disebut sebagai saran pengembangan (BAB 5), atau varian uji jika waktu cukup.
+
+### 5f. Evaluasi (untuk BAB 4)
+| Algoritma | Data uji | Metrik | Varian yang dibandingkan |
+|---|---|---|---|
+| Rule engine kategori | Baris sheet recap user (dianonimkan) yang sudah punya kategori manual | Akurasi + confusion matrix COLD/WARM; precision/recall **saran HOT** vs label HOT | — |
+| Keyword matcher | ±100 pesan awal (dianonimkan) + label template yang benar (atau "tidak ada") | Precision, recall, F1 top-1 · hit@3 | V1 exact match vs V2 + suffix stripping (ablation) |
+| Ekstraksi pax/paket | Pesan yang sama | Akurasi per kolom | — |
+
+Dijalankan sebagai Vitest + skrip `pnpm eval` yang mencetak tabel metrik → langsung dipakai di BAB 4.
+
+### 5g. Perubahan kecil ERD akibat bagian ini
+- `packages.keywords text[]` (alias paket untuk ekstraksi).
+- `leads.kategori_saran_dismissed bool default false`.
+- Seed `category_rules`: (1) kelengkapan → WARM (aktif), (2) keyword request khusus → saran HOT (aktif), (3) keyword WARM buatan agen (kosong).
+
+**Disetujui user (2 Des, 14:19):**
+- Keyword request khusus (seed): `1 kamar, satu kamar, sekamar, kamar quad, kamar triple, hotel dekat, dekat masjid, kursi roda, lansia, bayi, upgrade` (bisa ditambah agen di app).
+- Alias paket default (5b) disetujui.
+- Data evaluasi: dari sheet recap user, **dianonimkan sebelum dibagikan** (hapus Nama → isi "ada/kosong", hapus No Telp). Kolom yang dibutuhkan: Nama terisi? · Jenis Paket · Jumlah Pax · Keterangan/request · Kategori manual · (opsional) pesan pertama calon jamaah. Target ≥50 baris, siap paling lambat ±10 Des.
+
+### 5h. Temuan dari sampel 50 baris sheet recap user (2 Des, 14:30)
+Data dari user (No Telp sudah diacak; **nama masih asli → wajib diganti sebelum dipakai di repo/Claude Code**). Nama tidak disalin ke dokumen ini.
+
+| Temuan | Angka | Dampak ke desain |
+|---|---|---|
+| Distribusi label | Cold 40 · Warm 4 · Hot 3 · **Closing 3** | Sangat timpang → laporkan metrik per kelas, bukan akurasi saja. "Closing" adalah **tahap pipeline**, bukan kategori → dikeluarkan dari uji kategori. |
+| Aturan kelengkapan vs label manual | 19 dari 40 lead berlabel Cold sudah punya Paket + Jumlah (aturan → WARM). Semua 7 Warm/Hot lengkap. | Aturan tidak pernah melewatkan Warm/Hot (recall 100%), tapi label manual historis **tidak konsisten** dengan aturan tertulis → mendukung masalah di PRD ("kategori manual tidak konsisten"). |
+| Keyword HOT di Keterangan | Hanya "upgrade" yang muncul (4 baris: 3 Cold, 1 Warm). 3 baris Hot tidak memuat keyword HOT; "hotel pelataran" muncul di baris Warm. | Saran HOT berbasis keyword lemah pada data historis → evaluasi saran HOT pakai label ulang (lihat bawah). |
+| Kolom Paket berantakan | 23 nilai berbeda; 8 kosong; bulan ikut ditulis ("umroh desember", "turki des"); ada Haji, Badal Haji, Thaif, Jumatain/Rahmah, "9 Hari", gabungan ("cairo/reguler") | Daftar paket perlu ditinjau; bulan sebaiknya kolom terpisah (menunggu keputusan user). |
+| Jumlah non-angka | "Keluarga" (2 baris) | Ekstraksi pax: "keluarga" = belum diketahui (tetap kosong), agen isi angka. |
+
+**Keputusan user (2 Des, 14:34):**
+- Data 50 baris = tabel lama saat masih input manual. **Aturan TIDAK diubah:** COLD → WARM otomatis jika Nama + Jenis Paket + Jumlah Pax lengkap. Inkonsistensi label lama = **temuan** (bukan dasar aturan).
+- **Label ulang oleh agen lain DIBATALKAN** (terlalu berat). Pengganti:
+  1. **Rule engine kategori → diuji sebagai verifikasi**, bukan akurasi: unit test Vitest untuk setiap cabang aturan (override, HOT tidak turun, keyword WARM, kelengkapan, saran HOT, dismiss). Aturannya deterministik, jadi "benar" = sesuai definisi tertulis.
+  2. **Konsistensi historis** (aturan vs 50 label lama) dilaporkan di BAB 4 sebagai bukti masalah.
+  3. **Ekstraksi & Smart Reply → set uji dummy** ±100 pesan dibuat ATHENA meniru pola Keterangan asli user, **dibekukan sebelum matcher dikoding** (supaya tidak "menyesuaikan jawaban"), user hanya cek realisme ±10 menit. Keterbatasan (data sintetis) disebut jujur di BAB 4/5.
+- **Jenis Paket = dropdown** (input manual bebas ditinggalkan). Opsi final: Hemat / Promo · Reguler · Plus Dubai · Plus Turkey · Plus Cairo · **Haji** (alias: haji, badal haji). Tidak ada kolom "Bulan keberangkatan" terpisah — bulan/detail ditulis di Keterangan.
+- **Prinsip kerahasiaan (user, 14:37):** yang wajib real hanya data SUS + wawancara. Data lead/chat/rekap (seed demo, set uji) wajib DUMMY. Sampel 50 baris lama hanya dilaporkan sebagai angka agregat, tidak masuk repo.
