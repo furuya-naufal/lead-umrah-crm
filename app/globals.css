@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-cold: var(--cold);
+  --color-cold-foreground: var(--cold-foreground);
+  --color-cold-border: var(--cold-border);
+  --color-warm: var(--warm);
+  --color-warm-foreground: var(--warm-foreground);
+  --color-warm-border: var(--warm-border);
+  --color-hot: var(--hot);
+  --color-hot-foreground: var(--hot-foreground);
+  --color-hot-border: var(--hot-border);
+  --color-chat: var(--chat);
+  --color-bubble-out: var(--bubble-out);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-primary-soft: var(--primary-soft);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-soft: 0 1px 2px oklch(0.2 0.02 160 / 0.04), 0 2px 8px oklch(0.2 0.02 160 / 0.05);
+}
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.975 0.004 150);
+  --foreground: oklch(0.2 0.015 160);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.015 160);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.015 160);
+  --primary: oklch(0.45 0.1 163);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-soft: oklch(0.95 0.03 163);
+  --secondary: oklch(0.95 0.005 150);
+  --secondary-foreground: oklch(0.25 0.015 160);
+  --muted: oklch(0.955 0.005 150);
+  --muted-foreground: oklch(0.45 0.015 160);
+  --accent: oklch(0.95 0.03 163);
+  --accent-foreground: oklch(0.32 0.08 163);
+  --destructive: oklch(0.53 0.2 27);
+  --destructive-soft: oklch(0.96 0.025 25);
+  --border: oklch(0.905 0.006 150);
+  --input: oklch(0.86 0.008 150);
+  --ring: oklch(0.55 0.1 163);
+  --radius: 0.75rem;
+
+  --cold: oklch(0.94 0.025 250);
+  --cold-foreground: oklch(0.38 0.09 255);
+  --cold-border: oklch(0.85 0.05 250);
+  --warm: oklch(0.95 0.07 88);
+  --warm-foreground: oklch(0.42 0.1 60);
+  --warm-border: oklch(0.84 0.12 80);
+  --hot: oklch(0.94 0.04 25);
+  --hot-foreground: oklch(0.47 0.18 27);
+  --hot-border: oklch(0.83 0.09 25);
+
+  --chat: oklch(0.955 0.01 120);
+  --bubble-out: oklch(0.93 0.05 160);
+  --highlight: oklch(0.92 0.1 95);
+  --highlight-foreground: oklch(0.3 0.06 70);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground text-base;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
