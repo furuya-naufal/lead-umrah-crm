@@ -9,7 +9,7 @@
 | 3 | Alur WABA (webhook → rule engine → DB → PWA → balasan agen) | ✅ Final (2 Des 2026) — mode mock default (3d) |
 | 4 | Daftar API endpoint | ✅ Draft (2 Des 2026) |
 | 5 | Rule engine COLD/WARM/HOT + keyword matcher Smart Reply | ✅ Final (2 Des 2026) |
-| 6 | CLAUDE.md baru untuk repo Web App | ⏳ Berikutnya |
+| 6 | CLAUDE.md baru untuk repo Web App | ✅ Draft (2 Des 2026) — menunggu ditaruh di repo |
 
 ---
 
@@ -453,3 +453,18 @@ Data dari user (No Telp sudah diacak; **nama masih asli → wajib diganti sebelu
   3. **Ekstraksi & Smart Reply → set uji dummy** ±100 pesan dibuat ATHENA meniru pola Keterangan asli user, **dibekukan sebelum matcher dikoding** (supaya tidak "menyesuaikan jawaban"), user hanya cek realisme ±10 menit. Keterbatasan (data sintetis) disebut jujur di BAB 4/5.
 - **Jenis Paket = dropdown** (input manual bebas ditinggalkan). Opsi final: Hemat / Promo · Reguler · Plus Dubai · Plus Turkey · Plus Cairo · **Haji** (alias: haji, badal haji). Tidak ada kolom "Bulan keberangkatan" terpisah — bulan/detail ditulis di Keterangan.
 - **Prinsip kerahasiaan (user, 14:37):** yang wajib real hanya data SUS + wawancara. Data lead/chat/rekap (seed demo, set uji) wajib DUMMY. Sampel 50 baris lama hanya dilaporkan sebagai angka agregat, tidak masuk repo.
+
+### 5i. Nama teknik/algoritma untuk ditulis di skripsi (2 Des, 15:33)
+| Komponen | Nama teknik (untuk BAB 2/3) | Catatan kejujuran |
+|---|---|---|
+| Kategori COLD/WARM | **Rule-based classification** (sistem aturan produksi IF–THEN, urutan prioritas / first-match) | Bukan machine learning. |
+| Alasan di setiap keputusan | **Explainable decision** (setiap output membawa alasan) | Sebut "explainable", jangan klaim "XAI" penuh. |
+| Saran HOT | **Human-in-the-loop decision support** | Sistem menyarankan, manusia memutuskan. |
+| Tahap pipeline | **Finite State Machine** (status + transisi; Baru→Dihubungi otomatis) | |
+| Ekstraksi pax/paket/prioritas | **Regex-based information extraction** + **dictionary (gazetteer) lookup** | Pola sederhana saja. |
+| Rapikan teks | **Text preprocessing**: case folding, tokenization, punctuation removal | |
+| Potong -nya/-lah/-kah | **Light stemming** (penghapusan partikel & kata ganti kepunyaan, langkah awal stemmer Bahasa Indonesia) | Kandidat referensi: stemmer Nazief–Adriani / Tala (Porter untuk B. Indonesia) — **wajib dicek dulu**. |
+| Smart Reply | **Keyword/phrase matching** dengan **weighted scoring** + **top-k ranking** (retrieval-based suggestion) | Bukan generatif / bukan chatbot. |
+| Evaluasi matcher | **Precision, Recall, F1, Hit@3** + **ablation study** | Metrik information retrieval. |
+| Arsitektur | **Event-driven architecture** (webhook), **idempotency** (anti-duplikat `wa_message_id`), **Adapter/Strategy pattern** (`MockWabaClient` vs `CloudApiClient`), **pub/sub realtime**, **Row-Level Security** (multi-tenant) | |
+| Follow-up 3/5/7 | **Rule-based follow-up cadence scheduling** | |
