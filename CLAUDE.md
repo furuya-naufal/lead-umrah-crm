@@ -68,7 +68,7 @@ supabase/migrations/ SQL migration
 eval/                dataset uji (dummy, dibekukan) + skrip pnpm eval
 docs/                system-design.md
 ```
-Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/smart-reply.ts`, `lib/categorize.ts` adalah versi sementara dari v0 → diganti bertahap. Dependency `cn` kemungkinan salah tambah → cek & hapus di sesi audit.
+Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/smart-reply.ts`, `lib/categorize.ts` adalah versi sementara dari v0 → diganti bertahap. Dependency `cn` sudah dihapus (sesi audit).
 
 ## Urutan pembangunan (satu baris ≈ satu sesi)
 0. **Audit:** baca struktur v0, hapus dependency tidak perlu, pasang Vitest (`pnpm test`), jangan ubah tampilan.
@@ -95,7 +95,7 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
 ## Progress
 - [x] UI v0 (Inbox, Chat, Hari Ini, Pipeline, kerangka Rekap/Lainnya) masuk repo — commit `Initial UI from v0` (2 Des 2026)
 - [x] Vercel live — https://lead-umrah-crm.vercel.app (2 Des 2026)
-- [ ] 0. Audit
+- [x] 0. Audit — hapus `cn` & `@dnd-kit/utilities`, pasang Vitest (`pnpm test`), matikan `ignoreBuildErrors` (2 Des 2026)
 - [ ] 1. Database
 - [ ] 2. Auth
 - [ ] 3. Logika inti + test
