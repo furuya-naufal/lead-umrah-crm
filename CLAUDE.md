@@ -1,0 +1,112 @@
+# CLAUDE.md — Umrah Lead CRM
+
+@AGENTS.md
+
+## Tentang proyek
+PWA mobile-first untuk agen Umrah perorangan: chat WhatsApp masuk otomatis jadi lead, data recap terisi sendiri, kategori COLD/WARM/HOT, Smart Reply, pipeline, dan pengingat follow-up. Ini prototype **skripsi Computer Science (Binus)**: dievaluasi dengan unit test algoritma, functional testing, dan SUS oleh 15–20 agen sungguhan, lalu di-showcase.
+
+**Desain lengkap:** `docs/system-design.md` (tech stack, ERD, alur WABA, 24 API endpoint, rule engine & matcher). Baca bagian yang relevan sebelum mengerjakan fitur. Kalau ada konflik antara kode v0 dan dokumen desain, **dokumen desain yang menang**.
+
+Live: https://lead-umrah-crm.vercel.app (auto-deploy dari `main`).
+
+## Tentang user (wajib diikuti)
+- Skill coding masih belajar. Jelaskan setiap langkah dengan **bahasa Indonesia sederhana** (istilah teknis boleh English).
+- **Rencanakan dulu sebelum menulis kode.** Tunjukkan rencana singkat, tunggu persetujuan, baru kerjakan.
+- **Satu fitur kecil per sesi.** Jangan generate banyak file sekaligus. Selesai satu langkah → user cek → lanjut.
+- **Ada error → jelaskan penyebabnya dulu**, baru perbaiki.
+- Sebelum commit: jalankan `pnpm build` dan `pnpm test`, keduanya harus lulus.
+- **Claude Code yang commit, user yang push** lewat tombol Sync di VS Code (login GitHub ada di VS Code; GitHub CLI belum terpasang).
+- Akhiri setiap sesi dengan: apa yang selesai, cara user mengeceknya, dan update bagian **Progress** di file ini.
+
+## Stack & perintah
+- Next.js 16 (App Router) + React 19 + TypeScript + Tailwind 4 + shadcn/ui · @dnd-kit (pipeline)
+- Package manager: **pnpm** — `pnpm dev` · `pnpm build` · `pnpm test` (Vitest) · `pnpm eval` (cetak metrik algoritma untuk BAB 4)
+- Supabase project `lead-umrah-crm` (id `dtatnvbwymzsrfihlsju`, Singapore): Postgres + Auth + RLS + Realtime. Migration disimpan di repo (`supabase/migrations/`).
+- Vercel project `lead-umrah-crm` (team `furuya-naufal`). Region function nanti diset ke `sin1` saat backend mulai dibangun.
+
+### Environment variables (`.env.local`, JANGAN di-commit)
+| Key | Keterangan |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Client |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Server saja** (webhook, simulator, reset demo) |
+| `WABA_MODE` | `mock` (default) atau `live` |
+| `WABA_TOKEN`, `WABA_PHONE_NUMBER_ID`, `WABA_APP_SECRET`, `WABA_VERIFY_TOKEN` | Hanya untuk mode `live` (opsional) |
+
+## Aturan yang TIDAK boleh dilanggar
+1. **Sistem tidak pernah mengirim pesan sendiri.** Semua pesan keluar hanya terjadi saat agen menekan **Kirim**. Tidak ada chatbot, auto-reply, atau broadcast.
+2. **COLD ↔ WARM otomatis** berdasarkan kelengkapan Nama + Jenis Paket + Jumlah Pax. **WARM → HOT selalu manual**: sistem hanya mengisi `kategori_saran` + alasan, lalu agen memilih **Jadikan HOT / Abaikan**.
+3. **Input manual agen tidak pernah ditimpa** oleh ekstraksi otomatis (`field_sources`).
+4. **Mode WABA default `mock`** ("as if connected"). Simulator membuat pesan dengan **format payload Meta yang persis sama** dan memanggil `processInbound()` yang sama dengan webhook asli. Lead simulasi (`is_simulated`) tidak pernah memanggil Meta.
+5. **Semua data lead/chat/rekap = DUMMY.** Jangan pernah memasukkan data pelanggan asli ke repo, seed, atau test.
+6. **Logika inti = fungsi murni di `/lib`** (tanpa akses DB) dan wajib punya unit test. Route handler hanya "kulit".
+7. **Semua WRITE lewat Route Handler** (validasi Zod, rule engine, log `activities`). READ sederhana boleh langsung `supabase-js` + RLS + Realtime.
+8. RLS aktif di semua tabel (`user_id = auth.uid()`). Service role key hanya di server.
+9. Tidak ada fitur hapus lead (pakai tahap **Batal**).
+10. Jangan menambah fitur di luar `docs/system-design.md` tanpa persetujuan user.
+
+## Keputusan bisnis (ringkas)
+- Tahap pipeline: **Baru → Dihubungi → Negosiasi → DP → Closing / Batal**. Balasan pertama agen → otomatis Baru → Dihubungi. Closing/Batal → follow-up pending dibatalkan.
+- Jenis Paket (dropdown, tabel `packages`): Hemat / Promo · Reguler · Plus Dubai · Plus Turkey · Plus Cairo · Haji. Bulan/detail lain ditulis di Keterangan.
+- Follow-up otomatis **hari ke-3, 5, 7 dari Tanggal Masuk** (jadwal tetap), jam default **09:00 Asia/Jakarta**, bisa diatur per agen; plus follow-up manual.
+- Smart Reply: keyword (input) dan jawaban (output) **ditulis agen sendiri**; sistem hanya mencocokkan dan menyarankan maks 3.
+- Keyword request khusus (pemicu saran HOT, seed): 1 kamar, satu kamar, sekamar, kamar quad, kamar triple, hotel dekat, dekat masjid, kursi roda, lansia, bayi, upgrade.
+- Pesan non-teks: voice note = bubble VN visual; gambar = label `[Gambar]`.
+- Jendela 24 jam WABA: lewat 24 jam → tombol "Buka di WhatsApp" (wa.me).
+- SUS: 1 akun demo bersama + tombol **Reset data demo** (`reset_demo_data()`) sebelum tiap sesi.
+
+## Struktur folder (target)
+```
+app/(tabs)/          Inbox, hari-ini, pipeline, rekap, lainnya   ← dari v0
+app/chat/[id]/       Detail lead + chat                            ← dari v0
+app/api/...          Route handlers (lihat docs/system-design.md bagian 4)
+components/crm/      Komponen UI                                   ← dari v0
+lib/core/            normalize, extractFields, mergeFields, classifyLead, matchTemplates (murni + test)
+lib/waba/            WabaClient: MockWabaClient & CloudApiClient
+lib/inbound.ts       processInbound()
+lib/supabase/        client & server helpers (@supabase/ssr)
+supabase/migrations/ SQL migration
+eval/                dataset uji (dummy, dibekukan) + skrip pnpm eval
+docs/                system-design.md
+```
+Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/smart-reply.ts`, `lib/categorize.ts` adalah versi sementara dari v0 → diganti bertahap. Dependency `cn` kemungkinan salah tambah → cek & hapus di sesi audit.
+
+## Urutan pembangunan (satu baris ≈ satu sesi)
+0. **Audit:** baca struktur v0, hapus dependency tidak perlu, pasang Vitest (`pnpm test`), jangan ubah tampilan.
+1. **Database:** migration Supabase sesuai ERD (drop tabel lama `leads`/`interactions`; 9 tabel, enum, RLS, trigger follow-up 3/5/7, `reset_demo_data()`, seed demo dummy) + generate tipe TypeScript + helper Supabase + env lokal & Vercel.
+2. **Auth:** halaman login + proteksi route; 1 akun demo.
+3. **Logika inti `/lib/core` + test** (TDD). Dataset uji Smart Reply dari ATHENA dimasukkan ke `eval/` dan **dibekukan sebelum `matchTemplates` dikoding**.
+4. **Pesan masuk:** `processInbound()` + `POST /api/simulator/inbound` + MockWabaClient; Inbox membaca Supabase + Realtime.
+5. **Chat:** riwayat pesan, saran Smart Reply, kirim balasan (cek 24 jam), auto Baru→Dihubungi, banner Saran HOT, ubah kategori/tahap.
+6. **Hari Ini:** daftar follow-up + Selesai/Lewati + tambah manual.
+7. **Pipeline:** geser kartu → `PATCH /api/leads/:id/stage`.
+8. **Rekap:** tabel 11 kolom + filter (+ export CSV jika sempat).
+9. **Lainnya:** Template Smart Reply (CRUD + "Coba pesan"), Aturan Kategori, Pengaturan (hari & jam follow-up), Jenis Paket, halaman Simulator, Reset data demo.
+10. **PWA & polish:** manifest + ikon, cek di HP, checklist functional testing.
+11. **Evaluasi:** `pnpm eval` → tabel metrik (unit test rule engine, precision/recall/F1 + hit@3 matcher, ablation exact vs suffix stripping, akurasi ekstraksi).
+- Should (jika waktu cukup): webhook Meta mode `live`, dashboard funnel.
+
+**Target:** semua fitur Must selesai **14 Des 2026**; testing 15–17 Des; SUS 18–23 Des.
+
+## Definisi selesai (per fitur)
+- Sesuai `docs/system-design.md` dan aturan di atas.
+- `pnpm build` + `pnpm test` lulus; tampil benar di lebar 390px (HP).
+- Sudah di-commit dengan pesan jelas; user sudah Sync; versi Vercel ter-update.
+
+## Progress
+- [x] UI v0 (Inbox, Chat, Hari Ini, Pipeline, kerangka Rekap/Lainnya) masuk repo — commit `Initial UI from v0` (2 Des 2026)
+- [x] Vercel live — https://lead-umrah-crm.vercel.app (2 Des 2026)
+- [ ] 0. Audit
+- [ ] 1. Database
+- [ ] 2. Auth
+- [ ] 3. Logika inti + test
+- [ ] 4. Pesan masuk + Inbox realtime
+- [ ] 5. Chat
+- [ ] 6. Hari Ini
+- [ ] 7. Pipeline
+- [ ] 8. Rekap
+- [ ] 9. Lainnya
+- [ ] 10. PWA & polish
+- [ ] 11. Evaluasi
+
+## Kalau ada keputusan baru
+Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke ATHENA (asisten skripsi di claude.ai) supaya dokumen project ikut ter-update.
