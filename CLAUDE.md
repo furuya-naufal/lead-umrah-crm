@@ -31,6 +31,7 @@ Live: https://lead-umrah-crm.vercel.app (auto-deploy dari `main`).
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server saja** (webhook, simulator, reset demo) |
 | `WABA_MODE` | `mock` (default) atau `live` |
 | `WABA_TOKEN`, `WABA_PHONE_NUMBER_ID`, `WABA_APP_SECRET`, `WABA_VERIFY_TOKEN` | Hanya untuk mode `live` (opsional) |
+| `ANTHROPIC_API_KEY` | Hanya untuk skrip `pnpm eval:llm` di laptop (opsional) |
 
 ## Aturan yang TIDAK boleh dilanggar
 1. **Sistem tidak pernah mengirim pesan sendiri.** Semua pesan keluar hanya terjadi saat agen menekan **Kirim**. Tidak ada chatbot, auto-reply, atau broadcast.
@@ -83,6 +84,7 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
 9. **Lainnya:** Template Smart Reply (CRUD + "Coba pesan"), Aturan Kategori, Pengaturan (hari & jam follow-up), Jenis Paket, halaman Simulator, Reset data demo.
 10. **PWA & polish:** manifest + ikon, cek di HP, checklist functional testing.
 11. **Evaluasi:** `pnpm eval` → tabel metrik (unit test rule engine, precision/recall/F1 + hit@3 matcher, ablation exact vs suffix stripping, akurasi ekstraksi).
+12. **eval:llm (Should, 15–17 Des):** skrip offline `pnpm eval:llm` — membandingkan matcher rule-based (V1 exact, V2 suffix stripping) dengan LLM (V3, Claude API) pada set uji dummy yang sama; metrik P/R/F1/Hit@3 + latensi + biaya. **Tidak masuk app.** `ANTHROPIC_API_KEY` hanya di `.env.local` (tidak di-commit, tidak di Vercel); yang dikirim ke API hanya data dummy.
 - Should (jika waktu cukup): webhook Meta mode `live`, dashboard funnel.
 
 **Target:** semua fitur Must selesai **14 Des 2026**; testing 15–17 Des; SUS 18–23 Des.
@@ -107,6 +109,7 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
 - [ ] 9. Lainnya
 - [ ] 10. PWA & polish
 - [ ] 11. Evaluasi
+- [ ] 12. eval:llm (Should)
 
 ## Kalau ada keputusan baru
 Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke ATHENA (asisten skripsi di claude.ai) supaya dokumen project ikut ter-update.
