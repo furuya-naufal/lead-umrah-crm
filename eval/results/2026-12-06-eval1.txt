@@ -1,0 +1,143 @@
+$ vitest run --config vitest.eval.config.mts
+
+ RUN  v5.1.2 /Users/dianwahyuni/Documents/THESIS/lead-umrah-crm
+
+stdout | eval/smart-reply.eval.ts > pnpm eval — Smart Reply & ekstraksi (dataset beku 6 Des 2026) > mencetak metrik
+
+═══ 1. Keyword matcher Smart Reply — top-1 & Hit@3 (n = 100; 80 berlabel template, 20 none) ═══
+Varian                             │ Precision │ Recall  │ F1      │ Hit@3   │ FP pada none  │ Akurasi  
+V1 exact (tanpa suffix stripping)  │ 85.7%     │ 52.5%   │ 65.1%   │ 53.8%   │ 1/20          │ 61.0%    
+  (benar 42, prediksi 49, label 80, hit 43/80) │           │         │         │         │               │          
+V2 + suffix stripping              │ 89.7%     │ 65.0%   │ 75.4%   │ 67.5%   │ 1/20          │ 71.0%    
+  (benar 52, prediksi 58, label 80, hit 54/80) │           │         │         │         │               │          
+
+Top-1 benar per label
+Label  │ Judul                  │ n      │ V1        │ V2       
+T1     │ Harga paket            │ 14     │ 9/14      │ 11/14    
+T2     │ Jadwal keberangkatan   │ 12     │ 7/12      │ 8/12     
+T3     │ Kota keberangkatan     │ 10     │ 5/10      │ 6/10     
+T4     │ Hotel & jarak          │ 10     │ 5/10      │ 7/10     
+T5     │ Fasilitas paket        │ 8      │ 3/8       │ 5/8      
+T6     │ Maskapai               │ 8      │ 4/8       │ 5/8      
+T7     │ Durasi paket           │ 9      │ 4/9       │ 4/9      
+T8     │ Itinerary paket plus   │ 9      │ 5/9       │ 6/9      
+none   │ (tidak ada template)   │ 20     │ 19/20     │ 19/20    
+
+═══ 2. Ekstraksi (normalisasi default = suffix stripping aktif) ═══
+Kolom            │ Benar    │ Akurasi  
+jumlah_pax       │ 97/100   │ 97.0%    
+jenis_paket      │ 100/100  │ 100.0%   
+prioritas        │ 67/100   │ 67.0%    
+request_khusus   │ 99/100   │ 99.0%    
+
+═══ 3. TEMUAN — pesan yang meleset top-1 pada V2 (dilaporkan, TIDAK diperbaiki) ═══
+M009 label T1 → prediksi none
+     "Pricelist umroh ada kak?"
+M010 label T1 → prediksi none
+     "Totalnya jadi brapa kak kalau ber4"
+M012 label T1 → prediksi none
+     "Mahal ga kak umroh plus turki?"
+M019 label T2 → prediksi none
+     "Kalau bulan Juni ada keberangkatan kak?"
+M020 label T2 → prediksi none
+     "Rencana mau berangkat januari, masih ada seat?"
+M023 label T2 → prediksi none
+     "Mau umroh pas libur sekolah kak, ada ga"
+M024 label T2 → prediksi T1 · keyword cocok: brp
+     "Paket dubai berangkat tgl brp kak"
+M030 label T3 → prediksi none
+     "Saya di Medan kak, harus ke Jakarta dulu?"
+M032 label T3 → prediksi none
+     "Kumpulnya di mana kak sebelum berangkat"
+M034 label T3 → prediksi none
+     "Ada keberangkatan dari Makassar?"
+M035 label T3 → prediksi none
+     "Kak sy dr Bandung, brngkt dr mana ya"
+M040 label T4 → prediksi none
+     "Kak nginepnya di mana di Mekkah?"
+M041 label T4 → prediksi none
+     "Penginapan di madinah jalan kaki ke nabawi bisa?"
+M046 label T4 → prediksi T1 · also: T5 · keyword cocok: berapa
+     "Kamar hotelnya isi berapa orang kak"
+M051 label T5 → prediksi none
+     "Dapat koper sama kain ihram ga kak?"
+M052 label T5 → prediksi none
+     "Visa sama tiket udah include kak?"
+M053 label T5 → prediksi none
+     "Ada muthawif yang dampingi kak?"
+M060 label T6 → prediksi none
+     "Pakai garuda atau saudia kak?"
+M061 label T6 → prediksi T1 · keyword cocok: berapa
+     "Terbangnya berapa jam kak"
+M062 label T6 → prediksi none
+     "Penerbangan langsung ke jeddah kak?"
+M065 label T7 → prediksi T1 · keyword cocok: berapa
+     "Durasinya berapa lama kak"
+M067 label T7 → prediksi T1 · keyword cocok: berapa
+     "Berapa malam di mekkah kak?"
+M068 label T7 → prediksi none
+     "Umroh 9 hari atau 12 hari kak?"
+M069 label T7 → prediksi none
+     "Cuti sy cuma seminggu kak, cukup ga"
+M071 label T7 → prediksi none
+     "kak itu 12 hari sudah sama perjalanan pulang?"
+M077 label T8 → prediksi none
+     "Ke piramida ga kak paket mesir"
+M078 label T8 → prediksi none
+     "Rundown acaranya bisa dikirim kak?"
+M079 label T8 → prediksi none
+     "Paket plus dubai ke burj khalifa ga kak"
+M083 label none → prediksi T1 · keyword cocok: berapa
+     "DP nya berapa kak"
+Total meleset V2: 29/100
+
+═══ 4. TEMUAN — ekstraksi yang meleset (dilaporkan, TIDAK diperbaiki) ═══
+— jumlah_pax: 3 meleset
+   M010 label 4 → hasil null · "Totalnya jadi brapa kak kalau ber4"
+   M025 label 3 → hasil null · "Saya ber3 kak, kapan berangkat paling cepat?"
+   M098 label 2 → hasil null · "Kak kami suami istri minta sekamar ya"
+— jenis_paket: 0 meleset
+— prioritas: 33 meleset
+   M009 label ["Harga"] → hasil [] · "Pricelist umroh ada kak?"
+   M010 label ["Harga"] → hasil [] · "Totalnya jadi brapa kak kalau ber4"
+   M012 label ["Harga"] → hasil [] · "Mahal ga kak umroh plus turki?"
+   M017 label ["Jadwal"] → hasil [] · "kpn berangkat yg terdekat kak"
+   M021 label ["Jadwal"] → hasil [] · "Kak keberangkatan bulan apa saja yg tersedia?"
+   M023 label ["Jadwal"] → hasil [] · "Mau umroh pas libur sekolah kak, ada ga"
+   M024 label ["Jadwal"] → hasil ["Harga"] · "Paket dubai berangkat tgl brp kak"
+   M037 label ["Fasilitas"] → hasil ["Harga","Fasilitas"] · "Hotelnya bintang berapa kak?"
+   M040 label ["Fasilitas"] → hasil [] · "Kak nginepnya di mana di Mekkah?"
+   M041 label ["Fasilitas"] → hasil [] · "Penginapan di madinah jalan kaki ke nabawi bisa?"
+   M045 label ["Fasilitas"] → hasil ["Harga","Fasilitas"] · "Hotel paket hemat bintang berapa kak"
+   M046 label ["Fasilitas"] → hasil ["Harga","Fasilitas"] · "Kamar hotelnya isi berapa orang kak"
+   M048 label ["Fasilitas"] → hasil [] · "Sudah dapat apa aja kak dari paketnya"
+   M049 label ["Harga","Fasilitas"] → hasil ["Harga"] · "Harga segitu termasuk apa aja kak?"
+   M051 label ["Fasilitas"] → hasil [] · "Dapat koper sama kain ihram ga kak?"
+   M052 label ["Fasilitas"] → hasil [] · "Visa sama tiket udah include kak?"
+   M053 label ["Fasilitas"] → hasil [] · "Ada muthawif yang dampingi kak?"
+   M054 label ["Fasilitas"] → hasil [] · "Perlengkapan umroh dikasih semua kak?"
+   M057 label ["Fasilitas"] → hasil [] · "Naik apa kak ke saudinya"
+   M058 label ["Fasilitas"] → hasil [] · "Transit dimana kak? Ibu saya pakai kursi roda"
+   M059 label ["Fasilitas"] → hasil [] · "Direct flight atau transit kak"
+   M060 label ["Fasilitas"] → hasil [] · "Pakai garuda atau saudia kak?"
+   M061 label ["Fasilitas"] → hasil ["Harga"] · "Terbangnya berapa jam kak"
+   M062 label ["Fasilitas"] → hasil [] · "Penerbangan langsung ke jeddah kak?"
+   M063 label [] → hasil ["Harga"] · "Paket reguler berapa hari kak?"
+   M064 label [] → hasil ["Harga"] · "Brp hari kak umroh plus turki"
+   M065 label [] → hasil ["Harga"] · "Durasinya berapa lama kak"
+   M067 label [] → hasil ["Harga"] · "Berapa malam di mekkah kak?"
+   M070 label [] → hasil ["Harga"] · "Total berapa hari kak paket cairo"
+   M082 label ["Harga"] → hasil [] · "Kak bisa dicicil ga?"
+   M092 label ["Harga"] → hasil [] · "Anak umur 5 th perlu bayar penuh?"
+   M096 label ["Harga","Jadwal"] → hasil ["Jadwal"] · "Pelunasan paling lambat kapan kak"
+   M098 label ["Fasilitas"] → hasil [] · "Kak kami suami istri minta sekamar ya"
+— request_khusus: 1 meleset
+   M039 label ["dekat masjid","lansia"] → hasil ["hotel dekat","dekat masjid","lansia"] · "Hotelnya dekat masjid kak? Ibu saya sudah lansia"
+
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  14:25:03
+   Duration  283ms (tests 51%, import 23%, transform 21%, worker 4%)
+

@@ -106,12 +106,12 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
 - [x] 2. Auth (dipecah 2a–2b, selesai 6 Des 2026)
   - [x] 2a. Akun demo `demo@umrahcrm.test` (dibuat user di dashboard, auto-confirm) + `is_demo = true`. Tes `reset_demo_data()` (rollback) lulus: anon ditolak, akun non-demo ditolak, demo → 8 lead / 20 pesan / 24 follow-up / 1 `wa_accounts` sandbox, Hari Ini = 4 (1 terlambat), reset ke-2 tidak menumpuk, data akun lain tidak tersentuh. Reset nyata sudah dijalankan (6 Des 2026)
   - [x] 2b. `lib/auth/routes.ts` (`getRouteAccess`, `safeNextPath` tolak URL luar, `//`, backslash, karakter kontrol) + 29 unit test; `proxy.ts` (segarkan sesi via `getClaims()`, halaman → `/login?next=`, `/api/*` → 401, file statis/ikon/`manifest.webmanifest` dikecualikan); halaman `/login`; tombol Keluar sementara di Lainnya. Tes curl + tes browser user (390px) lulus (6 Des 2026)
-- [ ] 3. Logika inti + test (dipecah 3a–3c)
+- [x] 3. Logika inti + test (dipecah 3a–3c, selesai 6 Des 2026)
   - [x] 3a. `lib/core/normalize.ts` (NFKC, buang emoji/tanda baca, token, suffix stripping on/off, `containsPhrase`) + `lib/core/extractFields.ts` (pax, paket, prioritas, request khusus) + 58 unit test (6 Des 2026)
   - [x] 3b. `lib/core/mergeFields.ts` (aturan 3: manual tidak ditimpa, union prioritas, `newRequestKhusus`) + `lib/core/classifyLead.ts` (5 langkah 5d, aturan 2: tidak pernah otomatis HOT) + 40 unit test (6 Des 2026)
-  - [ ] 3c. `matchTemplates` + `fillTemplate` + metrik + cek SHA-256 + `pnpm eval`
+  - [x] 3c. `matchTemplates` + `fillTemplate` + metrik + cek SHA-256 + `pnpm eval`
     - [x] 3c-1. `lib/core/matchTemplates.ts` (`matchTemplates` dengan opsi `stripSuffix` on/off, `fillTemplate`) + 21 unit test — di-commit **sebelum** eval pertama (6 Des 2026)
-    - [ ] 3c-2. metrik + cek SHA-256 + `pnpm eval` (eval pertama)
+    - [x] 3c-2. `lib/eval/metrics.ts` (P/R/F1 top-1, Hit@k, FP pada none, akurasi ekstraksi) + 13 test; `eval/dataset.ts` + cek SHA-256 di `pnpm test`; `pnpm eval` (`vitest.eval.config.mts`). **Eval pertama (6 Des 2026, tanpa perubahan apa pun setelahnya):** V1 exact P 85.7% · R 52.5% · F1 65.1% · Hit@3 53.8% · FP-none 1/20; V2 suffix stripping P 89.7% · R 65.0% · F1 75.4% · Hit@3 67.5% · FP-none 1/20. Ekstraksi: pax 97% · paket 100% · prioritas 67% · request khusus 99%
 - [ ] 4. Pesan masuk + Inbox realtime
 - [ ] 5. Chat
 - [ ] 6. Hari Ini
