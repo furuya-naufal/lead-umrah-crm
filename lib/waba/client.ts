@@ -1,7 +1,7 @@
 // WabaClient — lapisan pengirim pesan ke WhatsApp (desain 3d).
 // Mode `mock` (default): MockWabaClient membalas wamid palsu, tanpa memanggil Meta.
 // Mode `live` (Should): CloudApiClient ke Meta asli — BELUM dibuat.
-// ATURAN 1: client ini hanya dipanggil saat agen menekan Kirim (Sesi 5). Tidak ada kirim otomatis.
+// ATURAN 1: client ini hanya dipanggil saat agen menekan Kirim (POST /api/messages/send). Tidak ada kirim otomatis.
 
 export type WabaMode = "mock" | "live"
 
@@ -29,7 +29,7 @@ export class MockWabaClient implements WabaClient {
 
   async sendText(input: SendTextInput): Promise<{ waMessageId: string }> {
     if (input.body.trim() === "") throw new Error("Pesan kosong tidak bisa dikirim")
-    // Simulasi status sent → delivered → read dikerjakan di Sesi 5 (perlu menulis ke DB).
+    // Simulasi status sent → delivered → read ditunda ke Sesi 10 (keputusan 6 Des).
     return { waMessageId: `wamid.MOCK_${this.newId()}` }
   }
 }

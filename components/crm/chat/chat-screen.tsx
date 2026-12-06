@@ -1,10 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { UserX } from 'lucide-react'
 import { ErrorState, EmptyState } from '@/components/crm/state-views'
 import { Skeleton } from '@/components/ui/skeleton'
+import { isWithinReplyWindow, waMeLink } from '@/lib/messages/planSend'
 import { cn } from '@/lib/utils'
 import { ActivityLog } from './activity-log'
 import { ChatHeader } from './chat-header'
@@ -21,7 +22,20 @@ const SHELL = 'mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-background sh
 
 // Sesi 5a: baca lead + pesan + aktivitas dari Supabase (RLS) + Realtime; buka chat → unread 0.
 // Sesi 5b: Saran Balasan (maks 3) untuk pesan terakhir; tap → isi kotak ketik (tidak terkirim).
-// Kirim balasan = 5c, Saran HOT & ubah kategori/tahap = 5d, edit Data Lead = 5e.
+// Sesi 5c: Kirim (hanya saat agen menekan Kirim, aturan 1) lewat POST /api/messages/send; lewat 24 jam
+//          sejak pesan masuk terakhir → "Buka di WhatsApp" (wa.me). Server tetap mengecek ulang (422).
+// Saran HOT & ubah kategori/tahap = 5d, edit Data Lead = 5e.
+
+/** Jam yang diperbarui tiap menit, supaya status jendela 24 jam ikut berubah saat chat dibiarkan terbuka. */
+function useMinuteClock(): Date {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000)
+    return () => clearInterval(t)
+  }, [])
+  return now
+}
+
 export function ChatScreen({ leadId }: { leadId: string }) {
   const { state, retry } = useChat(leadId)
   const [tab, setTab] = useState<Tab>('chat')
@@ -29,9 +43,45 @@ export function ChatScreen({ leadId }: { leadId: string }) {
   /** Template asal teks di kotak ketik (untuk usage_count saat Kirim, 5c). */
   const [draftTemplateId, setDraftTemplateId] = useState<string | undefined>()
 
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
+  /** Server menolak (422 outside_window) untuk last_inbound_at ini. Pesan masuk baru → jendela terbuka lagi. */
+  const [rejectedFor, setRejectedFor] = useState<string | null | undefined>(undefined)
+  const now = useMinuteClock()
+
   const ready = state.status === 'ready' ? state : null
   useMarkRead(leadId, ready?.lead.unreadCount)
   const suggestions = useSuggestions(leadId, ready?.messages.at(-1)?.id ?? null)
+
+  const send = async (text: string) => {
+    if (!ready) return
+    const lastInboundAt = ready.lead.lastInboundAt
+    setSending(true)
+    setSendError(null)
+    try {
+      const res = await fetch('/api/messages/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lead_id: leadId, body: text, template_id: draftTemplateId ?? null }),
+      })
+      if (res.ok) {
+        // Pesan baru muncul lewat Realtime (query ulang).
+        setDraft('')
+        setDraftTemplateId(undefined)
+        return
+      }
+      const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null
+      if (data?.error?.code === 'outside_window') {
+        setRejectedFor(lastInboundAt)
+        return
+      }
+      setSendError(data?.error?.message ?? 'Pesan gagal dikirim. Coba lagi.')
+    } catch {
+      setSendError('Pesan gagal dikirim. Periksa internet Anda, lalu coba lagi.')
+    } finally {
+      setSending(false)
+    }
+  }
 
   if (state.status === 'loading') {
     return (
@@ -78,6 +128,7 @@ export function ChatScreen({ leadId }: { leadId: string }) {
   }
 
   const { lead, messages, activities } = state
+  const outsideWindow = !isWithinReplyWindow(lead.lastInboundAt, now) || rejectedFor === lead.lastInboundAt
 
   return (
     <div className={SHELL}>
@@ -120,9 +171,13 @@ export function ChatScreen({ leadId }: { leadId: string }) {
             templateId={draftTemplateId}
             onChange={(v) => {
               setDraft(v)
+              setSendError(null)
               if (!v) setDraftTemplateId(undefined)
             }}
-            disabledReason="Kirim balasan belum aktif (dikerjakan di langkah 5c)."
+            onSubmit={send}
+            sending={sending}
+            error={sendError}
+            outsideWindowHref={outsideWindow ? waMeLink(lead.noTelp, draft) : undefined}
           />
         </div>
       ) : (
