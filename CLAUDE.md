@@ -112,7 +112,10 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
   - [x] 3c. `matchTemplates` + `fillTemplate` + metrik + cek SHA-256 + `pnpm eval`
     - [x] 3c-1. `lib/core/matchTemplates.ts` (`matchTemplates` dengan opsi `stripSuffix` on/off, `fillTemplate`) + 21 unit test — di-commit **sebelum** eval pertama (6 Des 2026)
     - [x] 3c-2. `lib/eval/metrics.ts` (P/R/F1 top-1, Hit@k, FP pada none, akurasi ekstraksi) + 13 test; `eval/dataset.ts` + cek SHA-256 di `pnpm test`; `pnpm eval` (`vitest.eval.config.mts`). **Eval pertama (6 Des 2026, tanpa perubahan apa pun setelahnya):** V1 exact P 85.7% · R 52.5% · F1 65.1% · Hit@3 53.8% · FP-none 1/20; V2 suffix stripping P 89.7% · R 65.0% · F1 75.4% · Hit@3 67.5% · FP-none 1/20. Ekstraksi: pax 97% · paket 100% · prioritas 67% · request khusus 99%
-- [ ] 4. Pesan masuk + Inbox realtime
+- [ ] 4. Pesan masuk + Inbox realtime (dipecah 4a–4c)
+  - [x] 4a. `lib/waba/payload.ts` (`normalizePhone`, `buildSimulatedPayload` format Meta, `parseInboundPayload` + `statuses[]`) + `lib/inbound/planInbound.ts` (extract → merge → classify → patch + activities; non-teks dilewati) + 34 unit test; dependency `zod` (6 Des 2026)
+  - [ ] 4b. `processInbound()` + `POST /api/simulator/inbound` + MockWabaClient (anti-duplikat via UNIQUE `wa_message_id` / `(user_id, no_telp)` + tangani 23505)
+  - [ ] 4c. Inbox membaca Supabase + Realtime
 - [ ] 5. Chat
 - [ ] 6. Hari Ini
 - [ ] 7. Pipeline
