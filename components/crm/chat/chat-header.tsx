@@ -1,15 +1,37 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, CalendarClock } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowLeft, CalendarClock, ChevronDown, Pencil } from 'lucide-react'
 import { CategoryBadge } from '@/components/crm/badges'
 import { LeadAvatar } from '@/components/crm/lead-avatar'
 import type { ChatLead } from '@/lib/chat'
 import { displayName, formatDateTimeShort, formatPhone } from '@/lib/format'
+import type { Kategori, Tahap } from '@/lib/types'
+import { CategoryOverrideSheet } from './category-override-sheet'
+import { leadActions, type ActionResult } from './lead-actions'
+import { StageSheet } from './stage-sheet'
 
-// 5a: kategori & tahap hanya ditampilkan. Ubah kategori/tahap = Sesi 5d.
+// 5d: ubah kategori (manual, alasan wajib) & tahap lewat Route Handler + log activities.
 // Follow-up: hanya yang pending terdekat (baca saja). Tambah/ubah = Sesi 6.
 export function ChatHeader({ lead }: { lead: ChatLead }) {
+  const [sheet, setSheet] = useState<'kategori' | 'tahap' | null>(null)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const openSheet = (s: 'kategori' | 'tahap' | null) => {
+    setError(null)
+    setSheet(s)
+  }
+  const run = async (action: () => Promise<ActionResult>) => {
+    setPending(true)
+    setError(null)
+    const res = await action()
+    setPending(false)
+    if (res.ok) setSheet(null) // data baru datang lewat Realtime
+    else setError(res.message)
+  }
+
   return (
     <header className="z-20 border-b bg-card">
       <div className="flex items-center gap-1 px-2 pt-2">
@@ -30,15 +52,28 @@ export function ChatHeader({ lead }: { lead: ChatLead }) {
       </div>
 
       <div className="flex items-center gap-2 px-4 pt-1 pb-3">
-        <span className="flex h-12 items-center gap-1.5 px-1">
-          <span className="sr-only">Kategori </span>
+        <button
+          type="button"
+          onClick={() => openSheet('kategori')}
+          aria-label={`Kategori ${lead.kategori}${lead.kategoriOverride ? ' (manual)' : ''}. Ketuk untuk mengubah`}
+          className="flex h-12 items-center gap-1.5 rounded-xl px-1 hover:bg-muted"
+        >
           <CategoryBadge kategori={lead.kategori} size="md" />
           {lead.kategoriOverride && <span className="text-xs font-medium text-muted-foreground">manual</span>}
-        </span>
-        <span className="ml-auto flex h-12 min-w-36 items-center rounded-xl border bg-background px-4 text-base font-semibold">
-          <span className="font-normal text-muted-foreground">Tahap:&nbsp;</span>
-          {lead.tahap}
-        </span>
+          <Pencil className="size-4 text-muted-foreground" aria-hidden />
+        </button>
+        <button
+          type="button"
+          onClick={() => openSheet('tahap')}
+          aria-label={`Tahap ${lead.tahap}. Ketuk untuk mengubah`}
+          className="ml-auto flex h-12 min-w-36 items-center justify-between gap-2 rounded-xl border bg-background px-4 text-base font-semibold hover:bg-muted"
+        >
+          <span>
+            <span className="font-normal text-muted-foreground">Tahap: </span>
+            {lead.tahap}
+          </span>
+          <ChevronDown className="size-5 text-muted-foreground" aria-hidden />
+        </button>
       </div>
 
       {lead.nextFollowUp && (
@@ -50,6 +85,23 @@ export function ChatHeader({ lead }: { lead: ChatLead }) {
           </span>
         </p>
       )}
+
+      <CategoryOverrideSheet
+        current={lead.kategori as Kategori}
+        open={sheet === 'kategori'}
+        onOpenChange={(o) => !o && !pending && openSheet(null)}
+        onSave={(kategori, alasan) => run(() => leadActions.setCategory(lead.id, kategori, alasan))}
+        pending={pending}
+        error={error}
+      />
+      <StageSheet
+        current={lead.tahap as Tahap}
+        open={sheet === 'tahap'}
+        onOpenChange={(o) => !o && !pending && openSheet(null)}
+        onPick={(tahap) => run(() => leadActions.setStage(lead.id, tahap))}
+        pending={pending}
+        error={error}
+      />
     </header>
   )
 }

@@ -4,6 +4,7 @@ import { buildSimulatedPayload, parseInboundPayload } from "@/lib/waba/payload"
 import {
   buildInboxItems,
   countByFilter,
+  countSaranHot,
   matchesFilter,
   messageKind,
   messagePreview,
@@ -19,6 +20,7 @@ const row = (over: Partial<InboxLeadRow> = {}): InboxLeadRow => ({
   no_telp: "6281200000001",
   kategori: "COLD",
   kategori_saran: null,
+  kategori_saran_dismissed: false,
   tahap: "Baru",
   unread_count: 0,
   last_message_at: "2026-12-06T02:00:00.000Z",
@@ -103,6 +105,21 @@ describe("toInboxItem", () => {
 
   it("lead yang sudah HOT tidak menampilkan saran HOT lagi", () => {
     expect(toInboxItem(row({ kategori: "HOT", kategori_saran: "HOT" })).saranHot).toBe(false)
+  })
+
+  it("saran yang sudah diabaikan agen tidak ditampilkan (sama dengan banner Chat)", () => {
+    expect(toInboxItem(row({ kategori: "WARM", kategori_saran: "HOT", kategori_saran_dismissed: true })).saranHot).toBe(false)
+  })
+
+  it("countSaranHot: ringkasan 'X lead bisa masuk HOT'", () => {
+    const items = buildInboxItems([
+      row({ id: "a", kategori: "WARM", kategori_saran: "HOT" }),
+      row({ id: "b", kategori: "WARM", kategori_saran: "HOT", kategori_saran_dismissed: true }),
+      row({ id: "c", kategori: "HOT", kategori_saran: "HOT" }),
+      row({ id: "d", kategori: "COLD" }),
+    ])
+    expect(countSaranHot(items)).toBe(1)
+    expect(countSaranHot([])).toBe(0)
   })
 })
 

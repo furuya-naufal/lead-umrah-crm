@@ -248,8 +248,12 @@ export function describeActivity(row: ActivityRow): ChatActivity {
     case "message_out":
       return { ...base, icon: "out", description: p.template_id ? "Balasan terkirim (dari Saran Balasan)" : "Balasan terkirim" }
     case "category_changed": {
-      const who = by === "system" ? "otomatis" : "oleh agen"
       const reason = str(p.reason) ?? str(p.alasan)
+      const action = str(p.action)
+      if (action === "saran_dismissed") {
+        return { ...base, icon: "kategori", description: `Saran HOT diabaikan agen${reason ? ` · ${reason}` : ""}` }
+      }
+      const who = by === "system" ? "otomatis" : action === "saran_accepted" ? "saran HOT diterima agen" : "oleh agen"
       const arrow = str(from) && str(to) ? `${str(from)} → ${str(to)}` : str(to) ?? "diubah"
       return { ...base, icon: "kategori", description: `Kategori ${arrow} (${who})${reason ? ` · ${reason}` : ""}` }
     }

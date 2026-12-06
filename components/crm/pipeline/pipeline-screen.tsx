@@ -111,7 +111,15 @@ export function PipelineScreen() {
       </main>
 
       {movingLead && (
-        <StageSheet lead={movingLead} open={!!moving} onOpenChange={(o) => !o && setMoving(null)} />
+        <StageSheet
+          current={movingLead.tahap}
+          open={!!moving}
+          onOpenChange={(o) => !o && setMoving(null)}
+          onPick={(tahap) => {
+            setStage(movingLead.id, tahap)
+            setMoving(null)
+          }}
+        />
       )}
     </>
   )

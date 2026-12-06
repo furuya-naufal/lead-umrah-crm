@@ -9,7 +9,7 @@ import { buildInboxItems, type InboxItem, type InboxLeadRow } from '@/lib/inbox'
 import { createClient } from '@/lib/supabase/client'
 
 const INBOX_SELECT =
-  'id, nama, no_telp, kategori, kategori_saran, tahap, unread_count, last_message_at, created_at, ' +
+  'id, nama, no_telp, kategori, kategori_saran, kategori_saran_dismissed, tahap, unread_count, last_message_at, created_at, ' +
   'messages(direction, body, raw, created_at)'
 
 const REFETCH_DELAY_MS = 300

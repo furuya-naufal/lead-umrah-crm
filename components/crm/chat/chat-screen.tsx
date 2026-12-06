@@ -12,6 +12,7 @@ import { ChatHeader } from './chat-header'
 import { Composer } from './composer'
 import { LeadDataPanel } from './lead-data-panel'
 import { MessageThread } from './message-thread'
+import { SaranHotBanner } from './saran-hot-banner'
 import { SmartReplyStrip } from './smart-reply-strip'
 import { useChat, useMarkRead } from './use-chat'
 import { useSuggestions } from './use-suggestions'
@@ -24,7 +25,8 @@ const SHELL = 'mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-background sh
 // Sesi 5b: Saran Balasan (maks 3) untuk pesan terakhir; tap → isi kotak ketik (tidak terkirim).
 // Sesi 5c: Kirim (hanya saat agen menekan Kirim, aturan 1) lewat POST /api/messages/send; lewat 24 jam
 //          sejak pesan masuk terakhir → "Buka di WhatsApp" (wa.me). Server tetap mengecek ulang (422).
-// Saran HOT & ubah kategori/tahap = 5d, edit Data Lead = 5e.
+// Sesi 5d: banner Saran HOT (Jadikan HOT / Abaikan) + ubah kategori & tahap dari header.
+// Edit Data Lead = 5e.
 
 /** Jam yang diperbarui tiap menit, supaya status jendela 24 jam ikut berubah saat chat dibiarkan terbuka. */
 function useMinuteClock(): Date {
@@ -133,6 +135,7 @@ export function ChatScreen({ leadId }: { leadId: string }) {
   return (
     <div className={SHELL}>
       <ChatHeader lead={lead} />
+      <SaranHotBanner lead={lead} />
 
       <div role="tablist" aria-label="Tampilan" className="grid grid-cols-2 border-b bg-card px-2">
         {(['chat', 'aktivitas'] as const).map((t) => (

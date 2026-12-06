@@ -167,6 +167,15 @@ describe("describeActivity", () => {
       .toBe("Kategori WARM → HOT (oleh agen)")
     expect(describeActivity(act("stage_changed", { dari: "Baru", ke: "Dihubungi" })).description).toBe("Tahap Baru → Dihubungi")
   })
+  it("keputusan saran HOT oleh agen (5d)", () => {
+    expect(describeActivity(act("category_changed", { from: "WARM", to: "HOT", by: "agen", reason: "Ada request khusus: '1 kamar'", action: "saran_accepted" })).description)
+      .toBe("Kategori WARM → HOT (saran HOT diterima agen) · Ada request khusus: '1 kamar'")
+    expect(describeActivity(act("category_changed", { from: "WARM", to: "WARM", by: "agen", reason: null, action: "saran_dismissed" })).description)
+      .toBe("Saran HOT diabaikan agen")
+    expect(describeActivity(act("category_changed", { from: "COLD", to: "WARM", by: "agen", reason: "Sudah telepon", action: "manual" })).description)
+      .toBe("Kategori COLD → WARM (oleh agen) · Sudah telepon")
+    expect(describeActivity(act("stage_changed", { from: "DP", to: "Closing", by: "agen" })).description).toBe("Tahap DP → Closing")
+  })
   it("tahap otomatis oleh sistem", () => {
     expect(describeActivity(act("stage_changed", { from: "Baru", to: "Dihubungi", by: "system" })).description)
       .toBe("Tahap Baru → Dihubungi (otomatis)")

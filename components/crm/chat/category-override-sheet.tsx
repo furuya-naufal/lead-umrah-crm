@@ -1,12 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 import { BottomSheet } from '@/components/crm/bottom-sheet'
 import { CategoryBadge } from '@/components/crm/badges'
 import { Button } from '@/components/ui/button'
-import { useCrm } from '@/lib/store'
-import type { Kategori, Lead } from '@/lib/types'
+import type { Kategori } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const OPTIONS: { kategori: Kategori; hint: string }[] = [
@@ -17,33 +16,40 @@ const OPTIONS: { kategori: Kategori; hint: string }[] = [
 
 const QUICK_REASONS = ['Sudah transfer DP', 'Minta dihubungi lagi', 'Hanya tanya harga', 'Survei untuk keluarga']
 
+// Tampilan saja: yang menyimpan adalah pemanggil (PATCH /api/leads/:id/category).
+// Ubah manual → kategori_override = true (COLD/WARM otomatis berhenti untuk lead ini).
 export function CategoryOverrideSheet({
-  lead,
+  current,
   open,
   onOpenChange,
+  onSave,
+  pending = false,
+  error,
 }: {
-  lead: Lead
+  current: Kategori
   open: boolean
   onOpenChange: (open: boolean) => void
+  onSave: (kategori: Kategori, alasan: string) => void
+  pending?: boolean
+  error?: string | null
 }) {
-  const { overrideCategory } = useCrm()
-  const [selected, setSelected] = useState<Kategori>(lead.kategori)
+  const [selected, setSelected] = useState<Kategori>(current)
   const [reason, setReason] = useState('')
 
-  const canSave = selected !== lead.kategori && reason.trim().length >= 3
+  const canSave = !pending && selected !== current && reason.trim().length >= 3 && reason.trim().length <= 200
 
   return (
     <BottomSheet
       open={open}
       onOpenChange={(o) => {
         if (o) {
-          setSelected(lead.kategori)
+          setSelected(current)
           setReason('')
         }
         onOpenChange(o)
       }}
       title="Ubah kategori"
-      description="Kategori otomatis bisa Anda ubah manual. Sertakan alasannya."
+      description="Setelah diubah manual, kategori lead ini tidak lagi diubah otomatis oleh sistem. Sertakan alasannya."
     >
       <fieldset>
         <legend className="sr-only">Pilih kategori</legend>
@@ -68,7 +74,7 @@ export function CategoryOverrideSheet({
                 />
                 <CategoryBadge kategori={opt.kategori} size="md" />
                 <span className="flex-1 text-sm text-muted-foreground">{opt.hint}</span>
-                {opt.kategori === lead.kategori && <span className="text-xs font-medium text-muted-foreground">sekarang</span>}
+                {opt.kategori === current && <span className="text-xs font-medium text-muted-foreground">sekarang</span>}
                 {active && <Check className="size-5 text-primary" aria-hidden />}
               </label>
             )
@@ -96,6 +102,7 @@ export function CategoryOverrideSheet({
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         rows={2}
+        maxLength={200}
         placeholder="Contoh: Sudah konfirmasi via telepon"
         className="mt-2 w-full resize-none rounded-xl border border-input bg-background px-4 py-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
       />
@@ -104,14 +111,17 @@ export function CategoryOverrideSheet({
         size="xl"
         className="mt-4 w-full"
         disabled={!canSave}
-        onClick={() => {
-          overrideCategory(lead.id, selected, reason.trim())
-          onOpenChange(false)
-        }}
+        onClick={() => onSave(selected, reason.trim())}
       >
-        Simpan kategori {selected}
+        {pending && <Loader2 className="animate-spin" aria-hidden />}
+        {pending ? 'Menyimpan…' : `Simpan kategori ${selected}`}
       </Button>
-      {selected === lead.kategori && (
+      {error && (
+        <p role="alert" className="mt-2 text-center text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
+      {selected === current && (
         <p className="mt-2 text-center text-sm text-muted-foreground">Pilih kategori yang berbeda untuk menyimpan.</p>
       )}
     </BottomSheet>

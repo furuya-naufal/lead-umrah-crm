@@ -18,6 +18,7 @@ export type InboxLeadRow = {
   no_telp: string
   kategori: InboxKategori
   kategori_saran: InboxKategori | null
+  kategori_saran_dismissed: boolean
   tahap: InboxTahap
   unread_count: number
   last_message_at: string | null
@@ -78,7 +79,7 @@ export function toInboxItem(row: InboxLeadRow): InboxItem {
     nama: row.nama,
     noTelp: row.no_telp,
     kategori: row.kategori,
-    saranHot: row.kategori_saran === "HOT" && row.kategori !== "HOT",
+    saranHot: row.kategori_saran === "HOT" && row.kategori !== "HOT" && !row.kategori_saran_dismissed,
     tahap: row.tahap,
     unreadCount: row.unread_count,
     lastMessage: last ? messagePreview(last) : "",
@@ -102,4 +103,9 @@ export function countByFilter(items: readonly InboxItem[]): Record<InboxFilter, 
   return Object.fromEntries(
     INBOX_FILTERS.map((f) => [f, items.filter((i) => matchesFilter(i, f)).length]),
   ) as Record<InboxFilter, number>
+}
+
+/** Ringkasan "X lead bisa masuk HOT" (Sesi 5d): lead dengan saran HOT yang belum diputuskan agen. */
+export function countSaranHot(items: readonly InboxItem[]): number {
+  return items.filter((i) => i.saranHot).length
 }
