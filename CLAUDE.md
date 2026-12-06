@@ -28,7 +28,7 @@ Live: https://lead-umrah-crm.vercel.app (auto-deploy dari `main`).
 | Key | Keterangan |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Client |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Server saja** (webhook, simulator, reset demo) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Server saja**: webhook dan simulator / `processInbound()`. **Bukan** untuk reset demo |
 | `WABA_MODE` | `mock` (default) atau `live` |
 | `WABA_TOKEN`, `WABA_PHONE_NUMBER_ID`, `WABA_APP_SECRET`, `WABA_VERIFY_TOKEN` | Hanya untuk mode `live` (opsional) |
 | `ANTHROPIC_API_KEY` | Hanya untuk skrip `pnpm eval:llm` di laptop (opsional) |
@@ -98,11 +98,11 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
 - [x] UI v0 (Inbox, Chat, Hari Ini, Pipeline, kerangka Rekap/Lainnya) masuk repo — commit `Initial UI from v0` (2 Des 2026)
 - [x] Vercel live — https://lead-umrah-crm.vercel.app (2 Des 2026)
 - [x] 0. Audit — hapus `cn` & `@dnd-kit/utilities`, pasang Vitest (`pnpm test`), matikan `ignoreBuildErrors` (2 Des 2026)
-- [ ] 1. Database (dipecah 1a–1d)
+- [x] 1. Database (dipecah 1a–1d, selesai 6 Des 2026)
   - [x] 1a. Migration skema (9 tabel, enum, RLS, trigger, Realtime) — diterapkan 4 Des 2026 lewat SQL Editor Supabase (`apply_migration` MCP ditolak karena sesi non-interaktif)
   - [x] 1b. `reset_demo_data()` + seed dummy — diterapkan 6 Des 2026 oleh ATHENA lewat konektor Supabase (anon tidak bisa memanggil). **Tes reset ditunda ke Sesi 2** (akun demo belum ada)
   - [x] 1c. Tipe TypeScript (`lib/supabase/database.types.ts`) + helper `lib/supabase/client.ts` & `server.ts` (6 Des 2026). `admin.ts` ditunda ke Sesi 4, `proxy.ts` ke Sesi 2
-  - [ ] 1d. Env lokal (`.env.local`) & Vercel
+  - [x] 1d. Env lokal (`.env.local`) & Vercel (6 Des 2026): kunci baru `sb_publishable_`/`sb_secret_` (nama variabel tetap); env publik + `WABA_MODE` di Vercel (Production/Preview/Development), `SUPABASE_SERVICE_ROLE_KEY` Sensitive (Production/Preview, diisi user); region `sin1` lewat `vercel.json`. Terverifikasi lokal: kunci publik + RLS → 0 baris, secret key → 1 profil
 - [ ] 2. Auth
 - [ ] 3. Logika inti + test
 - [ ] 4. Pesan masuk + Inbox realtime
@@ -124,3 +124,8 @@ Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke 
 - Kolom baru **`profiles.is_demo`** (default `false`). `reset_demo_data()` hanya boleh jalan jika `is_demo = true`. Kolom ini tidak bisa diubah dari aplikasi.
 - Semua lead & pesan seed demo: **`is_simulated = true`**.
 - Seed demo membuat **1 baris `wa_accounts` mock** (`is_sandbox = true`) untuk akun demo.
+
+**6 Des 2026 (Sesi 1d Env):**
+- Pakai **kunci API baru Supabase**: `NEXT_PUBLIC_SUPABASE_ANON_KEY` berisi `sb_publishable_...`, `SUPABASE_SERVICE_ROLE_KEY` berisi `sb_secret_...`. **Nama variabel tetap** (tidak diganti). Alasan: kunci legacy (JWT `anon`/`service_role`) sedang dihapus bertahap oleh Supabase; kunci baru bisa dirotasi sendiri.
+- Region function Vercel = **`sin1`** (Singapore, dekat DB Supabase) lewat `vercel.json`.
+- `POST /api/demo/reset` memanggil `reset_demo_data()` memakai **sesi login akun demo, tanpa service role key**. Fungsi itu bergantung pada `auth.uid()` + cek `is_demo`. Service role key hanya untuk webhook dan simulator / `processInbound()`.
