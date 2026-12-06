@@ -103,7 +103,9 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
   - [x] 1b. `reset_demo_data()` + seed dummy — diterapkan 6 Des 2026 oleh ATHENA lewat konektor Supabase (anon tidak bisa memanggil). **Tes reset ditunda ke Sesi 2** (akun demo belum ada)
   - [x] 1c. Tipe TypeScript (`lib/supabase/database.types.ts`) + helper `lib/supabase/client.ts` & `server.ts` (6 Des 2026). `admin.ts` ditunda ke Sesi 4, `proxy.ts` ke Sesi 2
   - [x] 1d. Env lokal (`.env.local`) & Vercel (6 Des 2026): kunci baru `sb_publishable_`/`sb_secret_` (nama variabel tetap); env publik + `WABA_MODE` di Vercel (Production/Preview/Development), `SUPABASE_SERVICE_ROLE_KEY` Sensitive (Production/Preview, diisi user); region `sin1` lewat `vercel.json`. Terverifikasi lokal: kunci publik + RLS → 0 baris, secret key → 1 profil
-- [ ] 2. Auth
+- [x] 2. Auth (dipecah 2a–2b, selesai 6 Des 2026)
+  - [x] 2a. Akun demo `demo@umrahcrm.test` (dibuat user di dashboard, auto-confirm) + `is_demo = true`. Tes `reset_demo_data()` (rollback) lulus: anon ditolak, akun non-demo ditolak, demo → 8 lead / 20 pesan / 24 follow-up / 1 `wa_accounts` sandbox, Hari Ini = 4 (1 terlambat), reset ke-2 tidak menumpuk, data akun lain tidak tersentuh. Reset nyata sudah dijalankan (6 Des 2026)
+  - [x] 2b. `lib/auth/routes.ts` (`getRouteAccess`, `safeNextPath` tolak URL luar, `//`, backslash, karakter kontrol) + 29 unit test; `proxy.ts` (segarkan sesi via `getClaims()`, halaman → `/login?next=`, `/api/*` → 401, file statis/ikon/`manifest.webmanifest` dikecualikan); halaman `/login`; tombol Keluar sementara di Lainnya. Tes curl + tes browser user (390px) lulus (6 Des 2026)
 - [ ] 3. Logika inti + test
 - [ ] 4. Pesan masuk + Inbox realtime
 - [ ] 5. Chat
@@ -128,4 +130,9 @@ Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke 
 **6 Des 2026 (Sesi 1d Env):**
 - Pakai **kunci API baru Supabase**: `NEXT_PUBLIC_SUPABASE_ANON_KEY` berisi `sb_publishable_...`, `SUPABASE_SERVICE_ROLE_KEY` berisi `sb_secret_...`. **Nama variabel tetap** (tidak diganti). Alasan: kunci legacy (JWT `anon`/`service_role`) sedang dihapus bertahap oleh Supabase; kunci baru bisa dirotasi sendiri.
 - Region function Vercel = **`sin1`** (Singapore, dekat DB Supabase) lewat `vercel.json`.
-- `POST /api/demo/reset` memanggil `reset_demo_data()` memakai **sesi login akun demo, tanpa service role key**. Fungsi itu bergantung pada `auth.uid()` + cek `is_demo`. Service role key hanya untuk webhook dan simulator / `processInbound()`.
+- `POST /api/demo/reset` memanggil `reset_demo_data()` memakai **sesi login akun demo, tanpa service role key**.
+
+**6 Des 2026 (Sesi 2 Auth):**
+- Akun demo SUS: **`demo@umrahcrm.test`** (`is_demo = true`). Password hanya dipegang user, tidak ditulis di repo/chat. Akun tes lama dibiarkan (dipakai untuk tes "akun non-demo ditolak").
+- Path **`/api/webhooks/whatsapp` publik untuk GET dan POST** (Meta memanggil tanpa login; pengaman: `hub.verify_token` untuk GET dan tanda tangan `X-Hub-Signature-256` untuk POST, dikerjakan saat mode live). Semua path lain wajib login; `/api/*` tanpa login → 401.
+- **Keterbatasan:** *Leaked password protection* Supabase hanya tersedia di paket **Pro** ke atas, jadi tidak diaktifkan (project memakai paket gratis). Peringatan advisor ini diterima sebagai keterbatasan prototype. Fungsi itu bergantung pada `auth.uid()` + cek `is_demo`. Service role key hanya untuk webhook dan simulator / `processInbound()`.
