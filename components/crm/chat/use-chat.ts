@@ -4,6 +4,10 @@
 // Sama seperti Inbox: perubahan di leads/messages lead ini → query ulang (dijeda sebentar).
 // activities tidak ada di publikasi Realtime, tapi setiap log selalu bersamaan dengan
 // perubahan lead/pesan, jadi ikut ter-update lewat query ulang yang sama.
+//
+// PENTING (perbaikan bug dobel kirim): Realtime itu best-effort (event bisa terlambat/hilang).
+// Setelah aksi agen SENDIRI berhasil (kirim, simpan, ubah kategori/tahap), layar memanggil
+// `reload()` dan menunggunya — tidak menunggu Realtime. Realtime tetap ada untuk pesan masuk.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -34,7 +38,7 @@ export type ChatState =
   | { status: 'not_found' }
   | { status: 'ready'; lead: ChatLead; messages: ChatMessage[]; activities: ChatActivity[] }
 
-export function useChat(leadId: string): { state: ChatState; retry: () => void } {
+export function useChat(leadId: string): { state: ChatState; retry: () => void; reload: () => Promise<void> } {
   const [state, setState] = useState<ChatState>(() => (isUuid(leadId) ? { status: 'loading' } : { status: 'not_found' }))
   const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null)
   const requestId = useRef(0)
@@ -117,7 +121,7 @@ export function useChat(leadId: string): { state: ChatState; retry: () => void }
     void load()
   }, [load])
 
-  return { state, retry }
+  return { state, retry, reload: load }
 }
 
 /**

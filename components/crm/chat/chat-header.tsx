@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowLeft, CalendarClock, ChevronDown, Pencil } from 'lucide-react'
 import { CategoryBadge } from '@/components/crm/badges'
 import { LeadAvatar } from '@/components/crm/lead-avatar'
 import type { ChatLead } from '@/lib/chat'
+import { createInFlightGuard } from '@/lib/inFlightGuard'
 import { displayName, formatDateTimeShort, formatPhone } from '@/lib/format'
 import type { Kategori, Tahap } from '@/lib/types'
 import { CategoryOverrideSheet } from './category-override-sheet'
@@ -14,23 +15,31 @@ import { StageSheet } from './stage-sheet'
 
 // 5d: ubah kategori (manual, alasan wajib) & tahap lewat Route Handler + log activities.
 // Follow-up: hanya yang pending terdekat (baca saja). Tambah/ubah = Sesi 6.
-export function ChatHeader({ lead }: { lead: ChatLead }) {
+export function ChatHeader({ lead, onChanged }: { lead: ChatLead; onChanged: () => Promise<void> }) {
   const [sheet, setSheet] = useState<'kategori' | 'tahap' | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const guard = useRef(createInFlightGuard())
 
   const openSheet = (s: 'kategori' | 'tahap' | null) => {
     setError(null)
     setSheet(s)
   }
-  const run = async (action: () => Promise<ActionResult>) => {
-    setPending(true)
-    setError(null)
-    const res = await action()
-    setPending(false)
-    if (res.ok) setSheet(null) // data baru datang lewat Realtime
-    else setError(res.message)
-  }
+  // Terkunci sampai respons + muat ulang selesai (tidak menunggu Realtime).
+  const run = (action: () => Promise<ActionResult>) =>
+    guard.current.run(async () => {
+      setPending(true)
+      setError(null)
+      try {
+        const res = await action()
+        if (res.ok) {
+          await onChanged()
+          setSheet(null)
+        } else setError(res.message)
+      } finally {
+        setPending(false)
+      }
+    })
 
   return (
     <header className="z-20 border-b bg-card">

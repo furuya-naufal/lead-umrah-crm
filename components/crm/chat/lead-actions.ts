@@ -1,6 +1,7 @@
 'use client'
 
-// Panggilan WRITE dari Chat ke Route Handler (aturan 7). Data terbaru muncul lewat Realtime.
+// Panggilan WRITE dari Chat ke Route Handler (aturan 7). Setelah berhasil, pemanggil WAJIB
+// memanggil reload() dari useChat (jangan hanya menunggu Realtime — perbaikan bug dobel kirim).
 
 export type ActionResult = { ok: true } | { ok: false; message: string }
 

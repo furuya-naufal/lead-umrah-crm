@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { LeadEditSheet } from './lead-edit-sheet'
 
 // 5e: tombol "Ubah data lead" → PATCH /api/leads/:id (field_sources = manual, kategori dihitung ulang).
-export function LeadDataPanel({ lead }: { lead: ChatLead }) {
+export function LeadDataPanel({ lead, onChanged }: { lead: ChatLead; onChanged: () => Promise<void> }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const rows = buildLeadDataRows(lead, formatDate).map((r) =>
@@ -66,7 +66,7 @@ export function LeadDataPanel({ lead }: { lead: ChatLead }) {
         </div>
       )}
 
-      <LeadEditSheet lead={lead} open={editing} onOpenChange={setEditing} />
+      <LeadEditSheet lead={lead} open={editing} onOpenChange={setEditing} onSaved={onChanged} />
     </section>
   )
 }

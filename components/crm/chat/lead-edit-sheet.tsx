@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { AutoTag } from '@/components/crm/badges'
 import { BottomSheet } from '@/components/crm/bottom-sheet'
 import { Button } from '@/components/ui/button'
 import type { ChatLead } from '@/lib/chat'
+import { createInFlightGuard } from '@/lib/inFlightGuard'
 import { formToEdits, parsePax, toLeadForm, type LeadForm } from '@/lib/leads/leadForm'
 import { LIMITS, PRIORITAS_VALUES, SUMBER_VALUES } from '@/lib/leads/planLeadEdit'
 import { createClient } from '@/lib/supabase/client'
@@ -53,16 +54,20 @@ export function LeadEditSheet({
   lead,
   open,
   onOpenChange,
+  onSaved,
 }: {
   lead: ChatLead
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Muat ulang data Chat (ditunggu sebelum sheet ditutup; tidak menunggu Realtime). */
+  onSaved: () => Promise<void>
 }) {
   const [form, setForm] = useState<LeadForm>(() => toLeadForm(lead))
   /** Isi form saat sheet dibuka — pembanding untuk mencari kolom yang diubah agen. */
   const [initial, setInitial] = useState<LeadForm>(form)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const guard = useRef(createInFlightGuard())
 
   // Sheet dibuka oleh induk (prop `open`), bukan lewat onOpenChange → reset di sini setiap kali
   // `open` berubah jadi true, supaya form & snapshot memakai data lead TERBARU.
@@ -86,27 +91,31 @@ export function LeadEditSheet({
   const edits = formToEdits(initial, form)
   const dirty = Object.keys(edits).length > 0
 
-  const save = async () => {
-    if (!dirty || paxInvalid || pending) return
-    setPending(true)
-    setError(null)
-    try {
-      const res = await fetch(`/api/leads/${lead.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(edits),
-      })
-      if (res.ok) {
-        onOpenChange(false) // data baru datang lewat Realtime
-        return
+  // Terkunci sampai respons + muat ulang selesai (tap Simpan kedua diabaikan).
+  const save = () => {
+    if (!dirty || paxInvalid) return
+    void guard.current.run(async () => {
+      setPending(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/leads/${lead.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(edits),
+        })
+        if (res.ok) {
+          await onSaved() // panel langsung menampilkan data baru
+          onOpenChange(false)
+          return
+        }
+        const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null
+        setError(data?.error?.message ?? 'Gagal menyimpan. Coba lagi.')
+      } catch {
+        setError('Gagal menyimpan. Periksa internet Anda, lalu coba lagi.')
+      } finally {
+        setPending(false)
       }
-      const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null
-      setError(data?.error?.message ?? 'Gagal menyimpan. Coba lagi.')
-    } catch {
-      setError('Gagal menyimpan. Periksa internet Anda, lalu coba lagi.')
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   return (
@@ -122,7 +131,7 @@ export function LeadEditSheet({
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
-          void save()
+          save()
         }}
       >
         <div>

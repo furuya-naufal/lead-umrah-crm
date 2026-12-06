@@ -210,3 +210,9 @@ Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke 
 - Log `field_updated` (`source: "manual"`) untuk Jenis Paket menyimpan `from_label`/`to_label` (nama paket).
 - **Perbaikan (bug dari 5d):** `kategori_reason` keputusan agen (override / HOT, mis. "WARM: diubah manual oleh agen · Sudah telepon") tidak lagi ditimpa teks umum `classifyLead` saat pesan masuk berikutnya (`lib/leads/classificationPatch.ts`, dipakai `planInbound` & `planLeadEdit`). `classifyLead` tidak diubah.
 - **Perbaikan:** sheet Ubah kategori & Ubah data lead dibuka oleh induk (prop `open`) sehingga `onOpenChange(true)` tidak terpanggil → form kini di-reset setiap kali `open` berubah jadi true (sebelumnya bisa menampilkan isian lama).
+
+**6 Des 2026 (Perbaikan bug tes browser Sesi 5):**
+- **Bug:** setelah Kirim / Simpan data lead, layar Chat tidak ter-update sampai refresh → agen mengira gagal, tap saran + Kirim lagi → 2 pesan keluar identik (4,3 detik terpisah, terbukti di DB). **Penyebab:** layar hanya menunggu event Realtime untuk aksi agen sendiri; event untuk chat itu tidak sampai/terlambat (Realtime best-effort; publikasi tabel benar, log Supabase tanpa error, penyebab persis tidak terbukti). Karena daftar pesan basi, kartu Saran Balasan tetap tampil.
+- **Keputusan:** setelah POST/PATCH dari Chat berhasil (kirim, edit data lead, ubah kategori/tahap, Jadikan HOT/Abaikan), layar **langsung memanggil `reload()` dan menunggunya**. Realtime tetap dipakai, tapi hanya sebagai cadangan (terutama pesan masuk dari calon jamaah).
+- Tombol Kirim / Simpan / pilihan sheet / banner **terkunci sampai respons + muat ulang selesai**, memakai `lib/inFlightGuard.ts` (kunci sinkron, tap kedua diabaikan; + 4 unit test). Kartu Saran Balasan disembunyikan selama mengirim.
+- Pesan dobel dari tes dibiarkan di DB (data dummy, hilang saat Reset data demo).

@@ -1,26 +1,34 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Flame, Loader2 } from 'lucide-react'
 import type { ChatLead } from '@/lib/chat'
+import { createInFlightGuard } from '@/lib/inFlightGuard'
 import { leadActions } from './lead-actions'
 
 // Aturan 2 (human-in-the-loop): sistem hanya MENYARANKAN HOT; agen yang memutuskan.
 // Jadikan HOT → kategori HOT + log. Abaikan → saran disembunyikan + log
 // (muncul lagi hanya jika ada request khusus BARU di pesan berikutnya).
-export function SaranHotBanner({ lead }: { lead: ChatLead }) {
+export function SaranHotBanner({ lead, onChanged }: { lead: ChatLead; onChanged: () => Promise<void> }) {
   const [pending, setPending] = useState<'accept' | 'dismiss' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const guard = useRef(createInFlightGuard())
 
   if (!lead.saranHot) return null
 
-  const decide = async (saran: 'accept' | 'dismiss') => {
-    setPending(saran)
-    setError(null)
-    const res = await leadActions.decideSaranHot(lead.id, saran)
-    setPending(null)
-    if (!res.ok) setError(res.message) // berhasil → banner hilang lewat Realtime
-  }
+  // Terkunci sampai respons + muat ulang selesai; berhasil → banner hilang setelah muat ulang.
+  const decide = (saran: 'accept' | 'dismiss') =>
+    guard.current.run(async () => {
+      setPending(saran)
+      setError(null)
+      try {
+        const res = await leadActions.decideSaranHot(lead.id, saran)
+        if (res.ok) await onChanged()
+        else setError(res.message)
+      } finally {
+        setPending(null)
+      }
+    })
 
   return (
     <section

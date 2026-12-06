@@ -1,10 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { UserX } from 'lucide-react'
 import { ErrorState, EmptyState } from '@/components/crm/state-views'
 import { Skeleton } from '@/components/ui/skeleton'
+import { createInFlightGuard } from '@/lib/inFlightGuard'
 import { isWithinReplyWindow, waMeLink } from '@/lib/messages/planSend'
 import { cn } from '@/lib/utils'
 import { ActivityLog } from './activity-log'
@@ -39,13 +40,15 @@ function useMinuteClock(): Date {
 }
 
 export function ChatScreen({ leadId }: { leadId: string }) {
-  const { state, retry } = useChat(leadId)
+  const { state, retry, reload } = useChat(leadId)
   const [tab, setTab] = useState<Tab>('chat')
   const [draft, setDraft] = useState('')
   /** Template asal teks di kotak ketik (untuk usage_count saat Kirim, 5c). */
   const [draftTemplateId, setDraftTemplateId] = useState<string | undefined>()
 
   const [sending, setSending] = useState(false)
+  /** Kunci sinkron: tap Kirim kedua diabaikan sampai respons + muat ulang selesai. */
+  const sendGuard = useRef(createInFlightGuard())
   const [sendError, setSendError] = useState<string | null>(null)
   /** Server menolak (422 outside_window) untuk last_inbound_at ini. Pesan masuk baru → jendela terbuka lagi. */
   const [rejectedFor, setRejectedFor] = useState<string | null | undefined>(undefined)
@@ -55,34 +58,37 @@ export function ChatScreen({ leadId }: { leadId: string }) {
   useMarkRead(leadId, ready?.lead.unreadCount)
   const suggestions = useSuggestions(leadId, ready?.messages.at(-1)?.id ?? null)
 
-  const send = async (text: string) => {
+  const send = (text: string) => {
     if (!ready) return
     const lastInboundAt = ready.lead.lastInboundAt
-    setSending(true)
-    setSendError(null)
-    try {
-      const res = await fetch('/api/messages/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lead_id: leadId, body: text, template_id: draftTemplateId ?? null }),
-      })
-      if (res.ok) {
-        // Pesan baru muncul lewat Realtime (query ulang).
-        setDraft('')
-        setDraftTemplateId(undefined)
-        return
+    void sendGuard.current.run(async () => {
+      setSending(true)
+      setSendError(null)
+      try {
+        const res = await fetch('/api/messages/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lead_id: leadId, body: text, template_id: draftTemplateId ?? null }),
+        })
+        if (res.ok) {
+          setDraft('')
+          setDraftTemplateId(undefined)
+          // Jangan menunggu Realtime: muat ulang sekarang, tombol tetap terkunci sampai selesai.
+          await reload()
+          return
+        }
+        const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null
+        if (data?.error?.code === 'outside_window') {
+          setRejectedFor(lastInboundAt)
+          return
+        }
+        setSendError(data?.error?.message ?? 'Pesan gagal dikirim. Coba lagi.')
+      } catch {
+        setSendError('Pesan gagal dikirim. Periksa internet Anda, lalu coba lagi.')
+      } finally {
+        setSending(false)
       }
-      const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null
-      if (data?.error?.code === 'outside_window') {
-        setRejectedFor(lastInboundAt)
-        return
-      }
-      setSendError(data?.error?.message ?? 'Pesan gagal dikirim. Coba lagi.')
-    } catch {
-      setSendError('Pesan gagal dikirim. Periksa internet Anda, lalu coba lagi.')
-    } finally {
-      setSending(false)
-    }
+    })
   }
 
   if (state.status === 'loading') {
@@ -134,8 +140,8 @@ export function ChatScreen({ leadId }: { leadId: string }) {
 
   return (
     <div className={SHELL}>
-      <ChatHeader lead={lead} />
-      <SaranHotBanner lead={lead} />
+      <ChatHeader lead={lead} onChanged={reload} />
+      <SaranHotBanner lead={lead} onChanged={reload} />
 
       <div role="tablist" aria-label="Tampilan" className="grid grid-cols-2 border-b bg-card px-2">
         {(['chat', 'aktivitas'] as const).map((t) => (
@@ -159,10 +165,10 @@ export function ChatScreen({ leadId }: { leadId: string }) {
 
       {tab === 'chat' ? (
         <div id="panel-chat" role="tabpanel" className="flex min-h-0 flex-1 flex-col">
-          <LeadDataPanel lead={lead} />
+          <LeadDataPanel lead={lead} onChanged={reload} />
           <MessageThread messages={messages} />
           <SmartReplyStrip
-            suggestions={suggestions}
+            suggestions={sending ? [] : suggestions}
             vars={{ nama: lead.nama, paket: lead.paket }}
             onPick={(text, templateId) => {
               setDraft(text)
