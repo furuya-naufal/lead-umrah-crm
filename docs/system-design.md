@@ -9,7 +9,8 @@
 | 3 | Alur WABA (webhook → rule engine → DB → PWA → balasan agen) | ✅ Final (2 Des 2026) — mode mock default (3d) |
 | 4 | Daftar API endpoint | ✅ Draft (2 Des 2026) |
 | 5 | Rule engine COLD/WARM/HOT + keyword matcher Smart Reply | ✅ Final (2 Des 2026) |
-| 6 | CLAUDE.md baru untuk repo Web App | ✅ Draft (2 Des 2026) — menunggu ditaruh di repo |
+| 6 | CLAUDE.md baru untuk repo Web App | ✅ Ada di repo (2 Des 2026) |
+| 7 | Revisi implementasi (Sesi 1–3) | ✅ 4–6 Des 2026 — **bagian 7 menang jika bertentangan dengan bagian 1–5** |
 
 ---
 
@@ -183,9 +184,9 @@ erDiagram
 | Duplikat pesan | `messages.wa_message_id` UNIQUE | Meta bisa kirim ulang webhook yang sama |
 | Jendela 24 jam WABA | `leads.last_inbound_at` | Balasan bebas hanya boleh ≤24 jam setelah pesan terakhir calon jamaah |
 | Funnel/konversi | Dari `leads.tahap` + riwayat `activities` (stage_changed) | Tanpa tabel tambahan |
-| Keamanan | RLS di semua tabel: `user_id = auth.uid()`. Webhook & simulator pakai service role key (server saja) | Agen hanya lihat datanya sendiri |
+| Keamanan | RLS di semua tabel: `user_id = auth.uid()`. Webhook & simulator / `processInbound()` pakai service role key (server saja). **Reset demo TIDAK pakai service role** (lihat 7b) | Agen hanya lihat datanya sendiri |
 | Token WABA | Di environment variable Vercel, TIDAK di database | Rahasia |
-| Reset demo | Fungsi SQL `reset_demo_data()` (hapus + seed ulang data akun demo) | Untuk sesi SUS |
+| Reset demo | Fungsi SQL `reset_demo_data()` (hapus + seed ulang data akun demo), hanya jalan jika `profiles.is_demo = true` | Untuk sesi SUS |
 
 ### Logika follow-up otomatis
 1. Lead baru dibuat → trigger DB membuat baris `follow_ups` (kind `auto`) untuk tiap hari di `profiles.followup_days`: tanggal `tanggal_masuk + N hari` pada jam `profiles.followup_time` (zona `profiles.timezone`).
@@ -287,7 +288,7 @@ Aturan:
 
 ### 3c. Simulator & reset demo
 - `POST /api/simulator/inbound` {no_telp, nama?, teks} → membentuk objek dengan bentuk payload Meta → `processInbound()` dengan `is_simulated=true`. Hanya untuk akun yang login (bukan publik).
-- `POST /api/demo/reset` → menjalankan `reset_demo_data()` untuk akun demo: hapus data + seed ulang (lead contoh, chat, template, aturan).
+- `POST /api/demo/reset` → menjalankan `reset_demo_data()` **memakai sesi login akun demo (bukan service role key)**; fungsi menolak jika belum login atau `is_demo = false`. Hapus data + seed ulang (lead contoh, chat, template, aturan).
 
 **Keputusan user (2 Des, 09:21):** auto Baru → Dihubungi saat balasan pertama ✅ · VN visual + gambar label ✅. Fallback "Buka di WhatsApp" di luar 24 jam: default dipakai (belum dijawab eksplisit).
 
@@ -315,7 +316,7 @@ Ide user: app berjalan seolah sudah tersambung ke Meta/WABA tanpa bergantung pad
 |---|---|
 | **Tulis (write) lewat API route** | Semua perubahan data lewat Route Handler Next.js, karena ada logika: validasi, rule engine, log `activities`, pembatalan follow-up. |
 | **Baca (read) sederhana boleh langsung Supabase** | List/detail dibaca dari client pakai `supabase-js` + RLS, dan **Realtime** untuk Inbox & Chat. Endpoint baca hanya dibuat kalau ada logika (saran Smart Reply, daftar Hari Ini, funnel, export). |
-| Auth | Session Supabase (cookie, `@supabase/ssr`). Semua endpoint wajib login, kecuali webhook Meta (dicek tanda tangan). |
+| Auth | Session Supabase (cookie, `@supabase/ssr`), dicek di `proxy.ts` via `getClaims()`. Semua halaman & endpoint wajib login, kecuali `/login` dan `/api/webhooks/whatsapp` (GET: `hub.verify_token`, POST: tanda tangan). Halaman tanpa login → `/login?next=…`; `/api/*` tanpa login → 401. |
 | Validasi | Body divalidasi dengan Zod. |
 | Format error | `{ "error": { "code": "...", "message": "..." } }` · 400 input salah · 401 belum login · 403 bukan milik agen · 404 tidak ada · 409 duplikat · 422 aturan bisnis (mis. di luar 24 jam). |
 | Logika inti | Route hanya "kulit"; logika di `/lib` (`processInbound`, `classifyLead`, `matchTemplates`, `wabaClient`) supaya bisa dites Vitest. |
@@ -396,7 +397,8 @@ Kalimat kompleks ("istri, anak 7 th dan 1 th 10 bln") **tidak dipaksa** jadi ang
 ### 5c. `mergeFields(lead, extracted)`
 Isi kolom hanya jika **kosong** atau `field_sources[kolom] = auto`. Kolom `manual` tidak pernah ditimpa. Prioritas digabung (union), tidak menghapus pilihan agen.
 
-### 5d. `classifyLead(lead, rules, newRequestKhusus)` — rule engine kategori
+### 5d. `classifyLead(lead, rules, newRequestKhusus, messageText?)` — rule engine kategori
+> Revisi 6 Des: input opsional `messageText` ditambahkan karena aturan keyword WARM (langkah 3) perlu teks pesan (lihat 7c).
 Urutan evaluasi (berhenti pada langkah yang menentukan):
 1. **Override:** jika `kategori_override = true` → kategori tidak diubah otomatis (saran HOT tetap boleh muncul, langkah 5).
 2. **Jangan turunkan HOT:** jika kategori sekarang HOT → tetap HOT.
@@ -468,3 +470,41 @@ Data dari user (No Telp sudah diacak; **nama masih asli → wajib diganti sebelu
 | Evaluasi matcher | **Precision, Recall, F1, Hit@3** + **ablation study** | Metrik information retrieval. |
 | Arsitektur | **Event-driven architecture** (webhook), **idempotency** (anti-duplikat `wa_message_id`), **Adapter/Strategy pattern** (`MockWabaClient` vs `CloudApiClient`), **pub/sub realtime**, **Row-Level Security** (multi-tenant) | |
 | Follow-up 3/5/7 | **Rule-based follow-up cadence scheduling** | |
+
+---
+
+## 7. Revisi implementasi (4–6 Des 2026)
+
+Keputusan yang muncul saat Sesi 1–3 dikerjakan di Claude Code dan disetujui user. **Jika bertentangan dengan bagian 1–5, bagian ini yang berlaku.** Rincian juga dicatat di `CLAUDE.md` (bagian "Kalau ada keputusan baru").
+
+### 7a. Database (Sesi 1, 4–6 Des)
+- FK gabungan `(lead_id, user_id)` di tabel anak (pesan, follow-up, aktivitas tidak bisa menunjuk lead milik agen lain).
+- Fungsi bantu di schema `private` (tidak terekspos ke API).
+- Batas `profiles.followup_days`: 1–10 hari pengingat, tiap nilai 1–60.
+- Trigger follow-up otomatis **membaca** `followup_days`, `followup_time`, `timezone` dari `profiles` (default `{3,5,7}`, 09:00, Asia/Jakarta).
+- Pembatalan follow-up saat lead pindah ke **Closing / Batal** dikerjakan **trigger database**.
+- Kolom `profiles.is_demo` (default `false`, tidak bisa diubah dari app). Seed demo: semua lead & pesan `is_simulated = true` + 1 baris `wa_accounts` mock (`is_sandbox = true`).
+- Seed default akun baru: 6 paket + alias, 3 aturan kategori (11 keyword HOT), **3 template contoh** (Kota keberangkatan, Harga paket, Jadwal keberangkatan).
+
+### 7b. Env, deploy, auth (Sesi 1d & 2, 6 Des)
+- **Kunci Supabase baru**: `NEXT_PUBLIC_SUPABASE_ANON_KEY` = `sb_publishable_…`, `SUPABASE_SERVICE_ROLE_KEY` = `sb_secret_…` (nama variabel tetap). Secret key diisi user sendiri (`.env.local` + Vercel *Sensitive*, Production/Preview).
+- Region function Vercel **`sin1`** (`vercel.json`).
+- Service role key **hanya** untuk webhook dan simulator / `processInbound()`. **Reset demo memakai sesi login akun demo** (fungsi bergantung pada `auth.uid()` + `is_demo`).
+- Akun demo SUS: `demo@umrahcrm.test` (`is_demo = true`), password hanya dipegang user. Pendaftaran publik Supabase **dimatikan**.
+- `lib/auth/routes.ts`: `getRouteAccess(method, path)` + `safeNextPath(next)` (setelah login kembali ke halaman semula; menolak URL luar, `//`, `/\`, karakter kontrol). File statis, ikon, dan `manifest.webmanifest` dikecualikan dari `proxy.ts` (persiapan PWA).
+- **Keterbatasan:** *Leaked password protection* hanya ada di paket Pro Supabase → tidak diaktifkan (paket gratis).
+
+### 7c. Logika inti (Sesi 3, 6 Des)
+- `normalize(text, { stripSuffix })`: V1 = tanpa suffix stripping, V2 = dengan (untuk ablation). Keyword template dinormalisasi dengan opsi yang sama.
+- `extractFields`: pesan cocok **2+ paket berbeda → Jenis Paket kosong**; **2 jumlah pax berbeda → pax kosong** (agen yang isi). Prioritas Jadwal hanya nama bulan **lengkap** (januari–desember).
+- `mergeFields`: kolom terisi tanpa catatan sumber dianggap bukan `auto` (tidak ditimpa). Request khusus manual tidak diubah, tapi keyword HOT baru di pesan tetap dilaporkan → status Abaikan di-reset.
+- `classifyLead`: + `messageText?`. Aturan kelengkapan nonaktif → kategori tidak diubah otomatis; aturan request khusus nonaktif → tidak ada saran HOT.
+- `matchTemplates`: keyword yang sama dihitung **sekali** per template; seri → `usage_count` ↓ lalu urutan asli (deterministik). `fillTemplate` hanya mengisi `{nama}` dan `{paket}`.
+- **Keterbatasan tercatat:** suffix stripping memotong kata yang kebetulan berakhiran -lah (mis. "insyaallah"); lead WARM karena keyword WARM bisa kembali COLD (langkah 3 hanya cek pesan terbaru; default keyword WARM kosong); tanpa fuzzy matching.
+
+### 7d. Dataset uji & eval pertama (6 Des)
+- Dataset `eval/smart-reply/` (PR #4): 8 template (T1–T8) dibekukan **sebelum** 100 pesan sintetis ditulis; label = maksud pertanyaan; 20 pesan `none`. SHA-256 dicek di tes. Template didraf ATHENA, disetujui user apa adanya → keterbatasan (pembuat pesan & draf keyword sama) disebut di BAB 4.
+- Matcher di-commit **sebelum** eval pertama. Setelah melihat hasil, matcher/keyword/dataset **tidak diubah**.
+- Eval pertama (detail di `eval/results/2026-12-06-eval1.txt`): V1 F1 65,1% · Hit@3 53,8% — V2 P 89,7% · R 65,0% · F1 75,4% · Hit@3 67,5% · FP none 1/20. Ekstraksi: pax 97% · paket 100% · prioritas 67% · request khusus 99%.
+- `pnpm eval` memakai Vitest (config terpisah), tanpa dependency baru. **Sesi 12 `pnpm eval:llm` WAJIB (RQ3, keputusan 5 Des).**
+
