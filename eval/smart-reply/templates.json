@@ -1,0 +1,99 @@
+{
+  "version": "1.0",
+  "frozen_at": "2026-12-06",
+  "note": "Template uji Smart Reply. Keyword didraf ATHENA, disetujui user apa adanya (6 Des 2026). DATA DUMMY.",
+  "templates": [
+    {
+      "id": "T1",
+      "judul": "Harga paket",
+      "keywords": [
+        "harga",
+        "biaya",
+        "berapa",
+        "brp",
+        "budget"
+      ],
+      "jawaban": "Untuk paket {paket}, harga mulai Rp xx juta/orang, Kak {nama}. Mau saya kirim rinciannya?"
+    },
+    {
+      "id": "T2",
+      "judul": "Jadwal keberangkatan",
+      "keywords": [
+        "jadwal",
+        "kapan berangkat",
+        "kpn berangkat",
+        "bulan apa"
+      ],
+      "jawaban": "Jadwal terdekat bulan depan. Rencana berangkat bulan apa, Kak?"
+    },
+    {
+      "id": "T3",
+      "judul": "Kota keberangkatan",
+      "keywords": [
+        "berangkat dari",
+        "dari kota",
+        "dari mana",
+        "bandara"
+      ],
+      "jawaban": "Keberangkatan dari Jakarta, Bandara Soekarno-Hatta Terminal 3."
+    },
+    {
+      "id": "T4",
+      "judul": "Hotel & jarak",
+      "keywords": [
+        "hotel",
+        "jarak hotel",
+        "dekat masjid",
+        "bintang"
+      ],
+      "jawaban": "Hotel bintang 4-5, kurang lebih 300 m dari Masjidil Haram (detail menyusul per paket)."
+    },
+    {
+      "id": "T5",
+      "judul": "Fasilitas paket",
+      "keywords": [
+        "fasilitas",
+        "dapat apa",
+        "termasuk apa",
+        "makan",
+        "perlengkapan"
+      ],
+      "jawaban": "Sudah termasuk tiket, hotel, makan 3x, visa, perlengkapan, dan muthawif."
+    },
+    {
+      "id": "T6",
+      "judul": "Maskapai",
+      "keywords": [
+        "pesawat",
+        "maskapai",
+        "naik apa",
+        "transit",
+        "direct"
+      ],
+      "jawaban": "Pakai maskapai full service, penerbangan direct (tergantung jadwal)."
+    },
+    {
+      "id": "T7",
+      "judul": "Durasi paket",
+      "keywords": [
+        "berapa hari",
+        "brp hari",
+        "durasi",
+        "lama perjalanan"
+      ],
+      "jawaban": "Paket reguler 9 hari, paket plus 12 hari."
+    },
+    {
+      "id": "T8",
+      "judul": "Itinerary paket plus",
+      "keywords": [
+        "itinerary",
+        "mampir",
+        "city tour",
+        "wisata",
+        "ke mana aja"
+      ],
+      "jawaban": "Paket plus mampir city tour (misal Istanbul/Dubai/Cairo). Mau saya kirim itinerary-nya?"
+    }
+  ]
+}
