@@ -1,15 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, ClipboardList } from 'lucide-react'
+import { ChevronDown, ClipboardList, Pencil } from 'lucide-react'
 import { AutoTag } from '@/components/crm/badges'
 import { buildLeadDataRows, type ChatLead } from '@/lib/chat'
 import { formatDate, formatPhone } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { LeadEditSheet } from './lead-edit-sheet'
 
-// 5a: baca saja. Tombol "Ubah data lead" (PATCH /api/leads/:id, field_sources = manual) = Sesi 5e.
+// 5e: tombol "Ubah data lead" → PATCH /api/leads/:id (field_sources = manual, kategori dihitung ulang).
 export function LeadDataPanel({ lead }: { lead: ChatLead }) {
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
   const rows = buildLeadDataRows(lead, formatDate).map((r) =>
     r.label === 'No Telp' && r.value ? { ...r, value: formatPhone(r.value) } : r,
   )
@@ -53,8 +55,18 @@ export function LeadDataPanel({ lead }: { lead: ChatLead }) {
               <span className="font-semibold text-foreground">Alasan kategori:</span> {lead.kategoriReason}
             </p>
           )}
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary font-semibold text-primary hover:bg-primary-soft"
+          >
+            <Pencil className="size-5" aria-hidden />
+            Ubah data lead
+          </button>
         </div>
       )}
+
+      <LeadEditSheet lead={lead} open={editing} onOpenChange={setEditing} />
     </section>
   )
 }

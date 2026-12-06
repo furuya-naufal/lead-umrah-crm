@@ -13,6 +13,7 @@ export type ChatLeadRow = {
   nama: string | null
   no_telp: string
   tanggal_masuk: string
+  package_id: string | null
   jumlah_pax: number | null
   daerah: string | null
   sumber: string | null
@@ -64,6 +65,7 @@ export type ChatLead = {
   nama: string | null
   noTelp: string
   tanggalMasuk: string
+  packageId: string | null
   paket: string | null
   jumlahPax: number | null
   daerah: string | null
@@ -120,6 +122,7 @@ export function toChatLead(row: ChatLeadRow): ChatLead {
     nama: row.nama,
     noTelp: row.no_telp,
     tanggalMasuk: row.tanggal_masuk,
+    packageId: row.package_id,
     paket: row.packages?.nama ?? null,
     jumlahPax: row.jumlah_pax,
     daerah: row.daerah,
@@ -265,9 +268,11 @@ export function describeActivity(row: ActivityRow): ChatActivity {
     case "field_updated": {
       const field = str(p.field)
       const label = (field && FIELD_LABEL[field]) ?? field ?? "Data"
-      // package_id berisi uuid → tidak ditampilkan (tidak terbaca agen).
-      const value = field === "package_id" ? null : valueText(to)
-      const how = str(p.source) === "auto" ? "terisi otomatis" : "diubah agen"
+      // package_id berisi uuid → yang ditampilkan nama paket (to_label, dari edit agen 5e) bila ada.
+      const value = field === "package_id" ? str(p.to_label) : valueText(to)
+      const auto = str(p.source) === "auto"
+      const cleared = !auto && field !== null && (to == null || (Array.isArray(to) && to.length === 0))
+      const how = auto ? "terisi otomatis" : cleared ? "dikosongkan agen" : "diubah agen"
       return { ...base, icon: "data", description: `${label} ${how}${value ? `: ${value}` : ""}` }
     }
     case "followup_done":

@@ -84,14 +84,37 @@ describe("mergeFields (5c) — kolom tunggal (Jumlah Pax, Jenis Paket)", () => {
   })
 })
 
-describe("mergeFields (5c) — Prioritas (union)", () => {
-  it("digabung, tidak menghapus pilihan agen, urutan Jadwal · Harga · Fasilitas", () => {
+describe("mergeFields (5c) — Prioritas (union, kecuali manual)", () => {
+  it("sumber auto: digabung, urutan Jadwal · Harga · Fasilitas", () => {
     const r = mergeFields(
-      emptyLead({ prioritas: ["Fasilitas"], field_sources: { prioritas: "manual" } }),
+      emptyLead({ prioritas: ["Fasilitas"], field_sources: { prioritas: "auto" } }),
       extracted({ prioritas: ["Harga"] }),
     )
     expect(r.changes).toEqual({ prioritas: ["Harga", "Fasilitas"] })
-    expect(r.field_sources.prioritas).toBe("manual") // sumber manual tetap manual
+    expect(r.field_sources.prioritas).toBe("auto")
+  })
+
+  it("terisi tanpa catatan sumber: tetap digabung (yang dikunci hanya sumber manual)", () => {
+    const r = mergeFields(emptyLead({ prioritas: ["Jadwal"] }), extracted({ prioritas: ["Fasilitas"] }))
+    expect(r.changes).toEqual({ prioritas: ["Jadwal", "Fasilitas"] })
+  })
+
+  it("revisi 5c (aturan 3): sumber manual → TIDAK ditambah otomatis, sumber tetap manual", () => {
+    const r = mergeFields(
+      emptyLead({ prioritas: ["Fasilitas"], field_sources: { prioritas: "manual" } }),
+      extracted({ prioritas: ["Harga", "Jadwal"] }),
+    )
+    expect(r.changes).toEqual({})
+    expect(r.field_sources.prioritas).toBe("manual")
+  })
+
+  it("revisi 5c: agen mengosongkan Prioritas (manual, kosong) → tetap kosong", () => {
+    const r = mergeFields(
+      emptyLead({ prioritas: [], field_sources: { prioritas: "manual" } }),
+      extracted({ prioritas: ["Harga"] }),
+    )
+    expect(r.changes).toEqual({})
+    expect(r.field_sources.prioritas).toBe("manual")
   })
 
   it("prioritas kosong diisi → auto", () => {

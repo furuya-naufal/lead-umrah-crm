@@ -9,6 +9,7 @@
 import { classifyLead, type CategoryRule, type Kategori } from "@/lib/core/classifyLead"
 import { extractFields, type PackageOption, type Prioritas } from "@/lib/core/extractFields"
 import { mergeFields, type FieldSources } from "@/lib/core/mergeFields"
+import { classificationPatch } from "@/lib/leads/classificationPatch"
 import type { InboundKind } from "@/lib/waba/payload"
 
 export type PlannableLead = {
@@ -121,18 +122,10 @@ export function planInbound(
     newRequestKhusus: merged.newRequestKhusus.length > 0,
   })
 
-  if (result.kategori !== lead.kategori) {
-    patch.kategori = result.kategori
-    activities.push({
-      type: "category_changed",
-      payload: { from: lead.kategori, to: result.kategori, reason: result.kategori_reason, by: "system" },
-    })
-  }
-  if (result.kategori_reason !== lead.kategori_reason) patch.kategori_reason = result.kategori_reason
-  if (result.kategori_saran !== lead.kategori_saran) patch.kategori_saran = result.kategori_saran
-  if (result.kategori_saran_alasan !== lead.kategori_saran_alasan) patch.kategori_saran_alasan = result.kategori_saran_alasan
-  if (result.kategori_saran_dismissed !== lead.kategori_saran_dismissed) {
-    patch.kategori_saran_dismissed = result.kategori_saran_dismissed
+  const classified = classificationPatch(lead, result)
+  Object.assign(patch, classified.patch)
+  if (classified.categoryChange) {
+    activities.push({ type: "category_changed", payload: { ...classified.categoryChange, by: "system" } })
   }
 
   if (JSON.stringify(field_sources) !== JSON.stringify(lead.field_sources)) patch.field_sources = field_sources

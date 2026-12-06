@@ -21,6 +21,7 @@ const leadRow = (over: Partial<ChatLeadRow> = {}): ChatLeadRow => ({
   nama: "Bu Siti (dummy)",
   no_telp: "6281200000001",
   tanggal_masuk: "2026-12-01T02:00:00.000Z",
+  package_id: null,
   jumlah_pax: null,
   daerah: null,
   sumber: null,
@@ -86,9 +87,10 @@ describe("autoFieldsOf", () => {
 describe("toChatLead", () => {
   it("memetakan kolom + nama paket + autoFields", () => {
     const lead = toChatLead(
-      leadRow({ packages: { nama: "Plus Turkey" }, jumlah_pax: 4, field_sources: { package_id: "auto" } }),
+      leadRow({ package_id: "p-turkey", packages: { nama: "Plus Turkey" }, jumlah_pax: 4, field_sources: { package_id: "auto" } }),
     )
     expect(lead.paket).toBe("Plus Turkey")
+    expect(lead.packageId).toBe("p-turkey")
     expect(lead.jumlahPax).toBe(4)
     expect(lead.autoFields).toEqual(["package_id"])
     expect(lead.nextFollowUp).toBeNull()
@@ -187,6 +189,16 @@ describe("describeActivity", () => {
       .toBe("Prioritas terisi otomatis: Harga, Jadwal")
     expect(describeActivity(act("field_updated", { field: "package_id", to: "00000000-0000-4000-8000-00000000000a", source: "auto" })).description)
       .toBe("Jenis Paket terisi otomatis")
+  })
+  it("field_updated oleh agen (5e): diubah / dikosongkan / nama paket dari to_label", () => {
+    expect(describeActivity(act("field_updated", { field: "daerah", from: null, to: "Bekasi", source: "manual" })).description)
+      .toBe("Daerah diubah agen: Bekasi")
+    expect(describeActivity(act("field_updated", { field: "jumlah_pax", from: 4, to: null, source: "manual" })).description)
+      .toBe("Jumlah Pax dikosongkan agen")
+    expect(describeActivity(act("field_updated", { field: "prioritas", from: ["Harga"], to: [], source: "manual" })).description)
+      .toBe("Prioritas dikosongkan agen")
+    expect(describeActivity(act("field_updated", { field: "package_id", to: "00000000-0000-4000-8000-00000000000a", source: "manual", to_label: "Plus Dubai" })).description)
+      .toBe("Jenis Paket diubah agen: Plus Dubai")
   })
   it("lead masuk & pesan masuk non-teks", () => {
     expect(describeActivity(act("lead_created", { via: "whatsapp" })).description).toBe("Lead masuk dari WhatsApp")

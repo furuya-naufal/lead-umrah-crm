@@ -1,16 +1,20 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Loader2 } from 'lucide-react'
 import { AutoTag } from '@/components/crm/badges'
 import { BottomSheet } from '@/components/crm/bottom-sheet'
 import { Button } from '@/components/ui/button'
-import { PAKET_OPTIONS, PRIORITAS_OPTIONS, SUMBER_OPTIONS } from '@/lib/stages'
-import { useCrm } from '@/lib/store'
-import type { JenisPaket, Lead, LeadField, Prioritas, Sumber } from '@/lib/types'
+import type { ChatLead } from '@/lib/chat'
+import { formToEdits, parsePax, toLeadForm, type LeadForm } from '@/lib/leads/leadForm'
+import { LIMITS, PRIORITAS_VALUES, SUMBER_VALUES } from '@/lib/leads/planLeadEdit'
+import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 
 const inputCls =
   'h-12 w-full rounded-xl border border-input bg-background px-4 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/40'
+
+type PackageOption = { id: string; nama: string; aktif: boolean }
 
 function FieldLabel({ htmlFor, label, auto }: { htmlFor?: string; label: string; auto?: boolean }) {
   return (
@@ -21,125 +25,174 @@ function FieldLabel({ htmlFor, label, auto }: { htmlFor?: string; label: string;
   )
 }
 
+/** Paket milik agen (READ via RLS): yang aktif sesuai urutan + paket lead sekarang walau nonaktif. */
+function usePackages(open: boolean, currentId: string | null): PackageOption[] {
+  const [packages, setPackages] = useState<PackageOption[]>([])
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    createClient()
+      .from('packages')
+      .select('id, nama, aktif')
+      .order('urutan', { ascending: true })
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error) console.error('[lead-edit] gagal memuat paket', error)
+        setPackages(data ?? [])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open])
+  return packages.filter((p) => p.aktif || p.id === currentId)
+}
+
+// Sesi 5e: PATCH /api/leads/:id. Hanya kolom yang diubah agen yang dikirim → field_sources = manual
+// (aturan 3: tidak ditimpa sistem). Kategori COLD/WARM & saran HOT dihitung ulang di server.
 export function LeadEditSheet({
   lead,
   open,
   onOpenChange,
 }: {
-  lead: Lead
+  lead: ChatLead
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const { updateLead } = useCrm()
-  const [form, setForm] = useState(() => toForm(lead))
+  const [form, setForm] = useState<LeadForm>(() => toLeadForm(lead))
+  /** Isi form saat sheet dibuka — pembanding untuk mencari kolom yang diubah agen. */
+  const [initial, setInitial] = useState<LeadForm>(form)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const auto = (f: LeadField) => lead.autoFields.includes(f)
-
-  const save = () => {
-    const patch: Partial<Lead> = {
-      nama: form.nama.trim(),
-      jenisPaket: (form.jenisPaket || null) as JenisPaket | null,
-      jumlahPax: form.jumlahPax ? Math.max(1, Number(form.jumlahPax)) : null,
-      daerah: form.daerah.trim(),
-      sumber: form.sumber,
-      prioritas: form.prioritas,
-      keterangan: form.keterangan.trim(),
+  // Sheet dibuka oleh induk (prop `open`), bukan lewat onOpenChange → reset di sini setiap kali
+  // `open` berubah jadi true, supaya form & snapshot memakai data lead TERBARU.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      const fresh = toLeadForm(lead)
+      setInitial(fresh)
+      setForm(fresh)
+      setError(null)
     }
-    const touched: LeadField[] = []
-    if (patch.nama !== lead.nama) touched.push('nama')
-    if (patch.jenisPaket !== lead.jenisPaket) touched.push('jenisPaket')
-    if (patch.jumlahPax !== lead.jumlahPax) touched.push('jumlahPax')
-    if (patch.daerah !== lead.daerah) touched.push('daerah')
-    if (patch.prioritas?.join() !== lead.prioritas.join()) touched.push('prioritas')
-    if (patch.keterangan !== lead.keterangan) touched.push('keterangan')
-    updateLead(lead.id, patch, touched)
-    onOpenChange(false)
+  }
+  const packages = usePackages(open, lead.packageId)
+
+  const auto = (field: string) => lead.autoFields.includes(field)
+  const set = <K extends keyof LeadForm>(key: K, value: LeadForm[K]) => setForm((f) => ({ ...f, [key]: value }))
+
+  const pax = parsePax(form.jumlah_pax)
+  const paxInvalid = pax !== null && (Number.isNaN(pax) || pax < LIMITS.paxMin || pax > LIMITS.paxMax)
+  const edits = formToEdits(initial, form)
+  const dirty = Object.keys(edits).length > 0
+
+  const save = async () => {
+    if (!dirty || paxInvalid || pending) return
+    setPending(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/leads/${lead.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(edits),
+      })
+      if (res.ok) {
+        onOpenChange(false) // data baru datang lewat Realtime
+        return
+      }
+      const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null
+      setError(data?.error?.message ?? 'Gagal menyimpan. Coba lagi.')
+    } catch {
+      setError('Gagal menyimpan. Periksa internet Anda, lalu coba lagi.')
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
     <BottomSheet
       open={open}
       onOpenChange={(o) => {
-        if (o) setForm(toForm(lead))
-        onOpenChange(o)
+        if (!pending) onOpenChange(o)
       }}
       title="Ubah data lead"
-      description="Kolom bertanda OTOMATIS diisi dari chat. Silakan koreksi bila perlu."
+      description="Kolom bertanda OTOMATIS diisi dari chat. Kolom yang Anda ubah tidak akan ditimpa sistem."
     >
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
-          save()
+          void save()
         }}
       >
         <div>
           <FieldLabel htmlFor="f-nama" label="Nama" auto={auto('nama')} />
-          <input id="f-nama" className={inputCls} value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} />
+          <input id="f-nama" className={inputCls} maxLength={LIMITS.nama} value={form.nama} onChange={(e) => set('nama', e.target.value)} />
         </div>
         <div>
-          <FieldLabel htmlFor="f-paket" label="Jenis Paket" auto={auto('jenisPaket')} />
-          <select
-            id="f-paket"
-            className={inputCls}
-            value={form.jenisPaket}
-            onChange={(e) => setForm({ ...form, jenisPaket: e.target.value })}
-          >
+          <FieldLabel htmlFor="f-paket" label="Jenis Paket" auto={auto('package_id')} />
+          <select id="f-paket" className={inputCls} value={form.package_id} onChange={(e) => set('package_id', e.target.value)}>
             <option value="">Belum dipilih</option>
-            {PAKET_OPTIONS.map((p) => (
-              <option key={p}>{p}</option>
+            {packages.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nama}
+                {!p.aktif ? ' (nonaktif)' : ''}
+              </option>
             ))}
+            {/* Daftar paket belum termuat → tetap tampilkan pilihan sekarang. */}
+            {lead.packageId && !packages.some((p) => p.id === lead.packageId) && (
+              <option value={lead.packageId}>{lead.paket ?? 'Paket sekarang'}</option>
+            )}
           </select>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <FieldLabel htmlFor="f-pax" label="Jumlah Pax" auto={auto('jumlahPax')} />
+            <FieldLabel htmlFor="f-pax" label="Jumlah Pax" auto={auto('jumlah_pax')} />
             <input
               id="f-pax"
               type="number"
               inputMode="numeric"
-              min={1}
-              className={inputCls}
-              value={form.jumlahPax}
-              onChange={(e) => setForm({ ...form, jumlahPax: e.target.value })}
+              min={LIMITS.paxMin}
+              max={LIMITS.paxMax}
+              aria-invalid={paxInvalid}
+              aria-describedby={paxInvalid ? 'f-pax-err' : undefined}
+              className={cn(inputCls, paxInvalid && 'border-destructive')}
+              value={form.jumlah_pax}
+              onChange={(e) => set('jumlah_pax', e.target.value)}
             />
           </div>
           <div>
-            <FieldLabel htmlFor="f-sumber" label="Sumber" />
-            <select
-              id="f-sumber"
-              className={inputCls}
-              value={form.sumber}
-              onChange={(e) => setForm({ ...form, sumber: e.target.value as Sumber })}
-            >
-              {SUMBER_OPTIONS.map((s) => (
+            <FieldLabel htmlFor="f-sumber" label="Sumber" auto={auto('sumber')} />
+            <select id="f-sumber" className={inputCls} value={form.sumber} onChange={(e) => set('sumber', e.target.value as LeadForm['sumber'])}>
+              <option value="">Belum dipilih</option>
+              {SUMBER_VALUES.map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>
           </div>
         </div>
+        {paxInvalid && (
+          <p id="f-pax-err" className="-mt-2 text-sm text-destructive">
+            Jumlah Pax harus angka {LIMITS.paxMin}–{LIMITS.paxMax}, atau dikosongkan.
+          </p>
+        )}
         <div>
           <FieldLabel htmlFor="f-daerah" label="Daerah" auto={auto('daerah')} />
-          <input id="f-daerah" className={inputCls} value={form.daerah} onChange={(e) => setForm({ ...form, daerah: e.target.value })} />
+          <input id="f-daerah" className={inputCls} maxLength={LIMITS.daerah} value={form.daerah} onChange={(e) => set('daerah', e.target.value)} />
         </div>
         <fieldset>
           <legend className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
             Prioritas {auto('prioritas') && <AutoTag />}
           </legend>
           <div className="flex gap-2">
-            {PRIORITAS_OPTIONS.map((p) => {
+            {PRIORITAS_VALUES.map((p) => {
               const on = form.prioritas.includes(p)
               return (
                 <button
                   key={p}
                   type="button"
                   aria-pressed={on}
-                  onClick={() =>
-                    setForm({
-                      ...form,
-                      prioritas: on ? form.prioritas.filter((x) => x !== p) : [...form.prioritas, p],
-                    })
-                  }
+                  onClick={() => set('prioritas', on ? form.prioritas.filter((x) => x !== p) : [...form.prioritas, p])}
                   className={cn(
                     'h-12 flex-1 rounded-xl border-2 font-semibold transition-colors',
                     on ? 'border-primary bg-primary-soft text-accent-foreground' : 'border-border bg-card hover:bg-muted',
@@ -152,31 +205,38 @@ export function LeadEditSheet({
           </div>
         </fieldset>
         <div>
+          <FieldLabel htmlFor="f-req" label="Request khusus" auto={auto('request_khusus')} />
+          <input
+            id="f-req"
+            className={inputCls}
+            maxLength={LIMITS.request_khusus}
+            placeholder="Contoh: 1 kamar sekeluarga, kursi roda"
+            value={form.request_khusus}
+            onChange={(e) => set('request_khusus', e.target.value)}
+          />
+        </div>
+        <div>
           <FieldLabel htmlFor="f-ket" label="Keterangan" auto={auto('keterangan')} />
           <textarea
             id="f-ket"
             rows={3}
+            maxLength={LIMITS.keterangan}
             className="w-full resize-none rounded-xl border border-input bg-background px-4 py-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
             value={form.keterangan}
-            onChange={(e) => setForm({ ...form, keterangan: e.target.value })}
+            onChange={(e) => set('keterangan', e.target.value)}
           />
         </div>
-        <Button type="submit" size="xl" className="w-full">
-          Simpan data
+        {error && (
+          <p role="alert" className="text-center text-sm font-medium text-destructive">
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="xl" className="w-full" disabled={!dirty || paxInvalid || pending}>
+          {pending && <Loader2 className="animate-spin" aria-hidden />}
+          {pending ? 'Menyimpan…' : 'Simpan data'}
         </Button>
+        {!dirty && <p className="-mt-2 text-center text-sm text-muted-foreground">Belum ada perubahan.</p>}
       </form>
     </BottomSheet>
   )
-}
-
-function toForm(lead: Lead) {
-  return {
-    nama: lead.nama,
-    jenisPaket: lead.jenisPaket ?? '',
-    jumlahPax: lead.jumlahPax?.toString() ?? '',
-    daerah: lead.daerah,
-    sumber: lead.sumber,
-    prioritas: [...lead.prioritas] as Prioritas[],
-    keterangan: lead.keterangan,
-  }
 }

@@ -1,7 +1,8 @@
 // 5c. mergeFields(lead, extracted) — gabungkan hasil ekstraksi ke data lead.
 // Fungsi murni (tanpa DB). ATURAN 3: input manual agen tidak pernah ditimpa.
 //   - Kolom tunggal diisi hanya jika kosong (tanpa sumber) atau field_sources[kolom] = "auto".
-//   - Prioritas digabung (union), tidak menghapus pilihan agen.
+//   - Prioritas digabung (union) — KECUALI field_sources.prioritas = "manual": pilihan agen
+//     tidak ditambah otomatis lagi (revisi desain 5c, keputusan user 6 Des Sesi 5e).
 //   - Request khusus: keyword baru ditambahkan ke teks auto; teks manual tidak diubah,
 //     tetapi keyword baru tetap dilaporkan (newRequestKhusus) agar saran HOT bisa muncul lagi.
 
@@ -63,11 +64,12 @@ export function mergeFields(lead: MergeableLead, extracted: ExtractedFields): Me
   }
 
   // Prioritas: union, urutan tetap Jadwal · Harga · Fasilitas.
-  const added = extracted.prioritas.filter((p) => !lead.prioritas.includes(p))
+  // Aturan 3: jika agen sudah mengatur Prioritas (manual), sistem tidak menambah apa pun.
+  const added = lead.field_sources.prioritas === "manual" ? [] : extracted.prioritas.filter((p) => !lead.prioritas.includes(p))
   if (added.length > 0) {
     const union = new Set<Prioritas>([...lead.prioritas, ...added])
     changes.prioritas = PRIORITAS_ORDER.filter((p) => union.has(p))
-    if (lead.field_sources.prioritas !== "manual") field_sources.prioritas = "auto"
+    field_sources.prioritas = "auto"
   }
 
   // Request khusus: keyword yang belum tertulis di teks lead (tanpa peduli huruf besar/kecil).

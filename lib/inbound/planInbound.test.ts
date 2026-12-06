@@ -64,6 +64,34 @@ describe("planInbound — alur dasar", () => {
     )
   })
 
+  it("revisi 5c (aturan 3): Prioritas manual agen tidak ditambah oleh pesan masuk", () => {
+    const lead = newLead({
+      prioritas: ["Jadwal"],
+      field_sources: { prioritas: "manual" },
+      kategori_reason: "COLD: Nama, Jenis Paket, Jumlah Pax belum ada",
+    })
+    const plan = planInbound(lead, text("harganya brp kak? hotelnya bintang?"), PACKAGES, RULES)
+    expect(plan.patch.prioritas).toBeUndefined()
+    expect(plan.patch.field_sources).toBeUndefined()
+    expect(plan.activities.some((a) => a.type === "field_updated" && a.payload.field === "prioritas")).toBe(false)
+  })
+
+  it("perbaikan 5e: alasan keputusan agen (override / HOT) tidak ditimpa saat pesan masuk", () => {
+    const manual = newLead({
+      kategori: "WARM",
+      kategori_override: true,
+      kategori_reason: "WARM: diubah manual oleh agen · Sudah telepon",
+    })
+    expect(planInbound(manual, text("halo kak"), PACKAGES, RULES).patch.kategori_reason).toBeUndefined()
+
+    const hot = newLead({ kategori: "HOT", kategori_reason: "HOT: saran diterima agen · Ada request khusus: '1 kamar'" })
+    expect(planInbound(hot, text("halo kak"), PACKAGES, RULES).patch.kategori_reason).toBeUndefined()
+
+    // Alasan kosong tetap diisi.
+    const empty = newLead({ kategori: "HOT", kategori_reason: null })
+    expect(planInbound(empty, text("halo kak"), PACKAGES, RULES).patch.kategori_reason).toBe("HOT: dipilih agen")
+  })
+
   it("data belum lengkap → tetap COLD, alasan diisi, tanpa category_changed", () => {
     const plan = planInbound(newLead(), text("assalamualaikum"), PACKAGES, RULES)
     expect(plan.patch).toEqual({ kategori_reason: "COLD: Nama, Jenis Paket, Jumlah Pax belum ada" })

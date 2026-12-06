@@ -36,18 +36,22 @@ export function CategoryOverrideSheet({
   const [selected, setSelected] = useState<Kategori>(current)
   const [reason, setReason] = useState('')
 
+  // Sheet dibuka oleh induk (prop `open`) → reset setiap kali dibuka (perbaikan 5e).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setSelected(current)
+      setReason('')
+    }
+  }
+
   const canSave = !pending && selected !== current && reason.trim().length >= 3 && reason.trim().length <= 200
 
   return (
     <BottomSheet
       open={open}
-      onOpenChange={(o) => {
-        if (o) {
-          setSelected(current)
-          setReason('')
-        }
-        onOpenChange(o)
-      }}
+      onOpenChange={onOpenChange}
       title="Ubah kategori"
       description="Setelah diubah manual, kategori lead ini tidak lagi diubah otomatis oleh sistem. Sertakan alasannya."
     >
