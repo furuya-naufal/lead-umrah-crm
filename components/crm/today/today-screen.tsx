@@ -1,69 +1,82 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import { AlertTriangle, CalendarCheck, CalendarClock, Sunrise } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { AppTopBar } from '@/components/crm/app-top-bar'
-import { EmptyState } from '@/components/crm/state-views'
-import { dayDiffFromNow, getMockNow } from '@/lib/format'
-import { useCrm } from '@/lib/store'
-import type { Lead } from '@/lib/types'
+import { EmptyState, ErrorState } from '@/components/crm/state-views'
+import { countDue, type FollowUpGroup } from '@/lib/followups/jakarta'
+import { createInFlightGuard } from '@/lib/inFlightGuard'
 import { cn } from '@/lib/utils'
 import { FollowUpCard } from './follow-up-card'
+import { followUpActions } from './follow-up-actions'
+import { notifyFollowUpsChanged } from './followup-events'
+import { useToday } from './use-today'
 
-type GroupKey = 'terlambat' | 'hari-ini' | 'besok'
-
-const GROUPS: { key: GroupKey; title: string; icon: LucideIcon; empty: string }[] = [
+const GROUPS: { key: FollowUpGroup; title: string; icon: LucideIcon; empty: string }[] = [
   { key: 'terlambat', title: 'Terlambat', icon: AlertTriangle, empty: 'Tidak ada follow-up yang terlambat.' },
   { key: 'hari-ini', title: 'Hari Ini', icon: CalendarCheck, empty: 'Tidak ada follow-up untuk hari ini.' },
   { key: 'besok', title: 'Besok', icon: Sunrise, empty: 'Belum ada follow-up untuk besok.' },
 ]
 
-function groupOf(lead: Lead): GroupKey | null {
-  if (!lead.followUpAt) return null
-  const diff = dayDiffFromNow(lead.followUpAt, getMockNow())
-  if (diff < 0) return 'terlambat'
-  if (diff === 0) return 'hari-ini'
-  if (diff === 1) return 'besok'
-  return null
-}
-
-interface Undo {
-  lead: Lead
-}
-
 export function TodayScreen() {
-  const { leads, completeFollowUp, scheduleFollowUp } = useCrm()
-  const [undo, setUndo] = useState<Undo | null>(null)
+  const { state, retry, reload } = useToday()
+  const [pending, setPending] = useState<{ id: string; action: 'done' | 'skipped' } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const guard = useRef(createInFlightGuard())
 
-  useEffect(() => {
-    if (!undo) return
-    const t = setTimeout(() => setUndo(null), 6000)
-    return () => clearTimeout(t)
-  }, [undo])
+  // Selesai / Lewati final (tanpa undo). Terkunci sampai respons + muat ulang selesai; setelah
+  // berhasil layar langsung memuat ulang (tidak menunggu Realtime) dan badge ikut dihitung ulang.
+  // Gagal (mis. 409 sudah berubah) → pesan tampil, layar tetap dimuat ulang supaya tidak basi.
+  const act = (id: string, action: 'done' | 'skipped') =>
+    guard.current.run(async () => {
+      setPending({ id, action })
+      setError(null)
+      try {
+        const res = await followUpActions.setStatus(id, action)
+        if (!res.ok) setError(res.message)
+        await reload()
+        notifyFollowUpsChanged()
+      } finally {
+        setPending(null)
+      }
+    })
 
-  const grouped: Record<GroupKey, Lead[]> = { terlambat: [], 'hari-ini': [], besok: [] }
-  for (const lead of leads) {
-    const g = groupOf(lead)
-    if (g) grouped[g].push(lead)
+  if (state.status === 'loading') {
+    return (
+      <>
+        <AppTopBar title="Hari Ini" subtitle="Memuat…" />
+        <main className="flex-1 px-4 pb-28 pt-4" aria-busy="true" aria-label="Memuat follow-up">
+          <div className="grid grid-cols-3 gap-2">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
+            ))}
+          </div>
+          <div className="mt-6 flex flex-col gap-3">
+            {[0, 1].map((i) => (
+              <div key={i} className="h-40 animate-pulse rounded-xl bg-muted" />
+            ))}
+          </div>
+        </main>
+      </>
+    )
   }
-  for (const list of Object.values(grouped)) {
-    list.sort((a, b) => (a.followUpAt ?? '').localeCompare(b.followUpAt ?? ''))
-  }
-  const pendingNow = grouped.terlambat.length + grouped['hari-ini'].length
-  const total = pendingNow + grouped.besok.length
 
-  function handleDone(lead: Lead) {
-    completeFollowUp(lead.id)
-    setUndo({ lead })
+  if (state.status === 'error') {
+    return (
+      <>
+        <AppTopBar title="Hari Ini" />
+        <main className="flex-1 pb-28">
+          <ErrorState onRetry={retry} />
+        </main>
+      </>
+    )
   }
 
-  function handleUndo() {
-    if (!undo?.lead.followUpAt) return
-    scheduleFollowUp(undo.lead.id, undo.lead.followUpAt, undo.lead.followUpNote ?? '')
-    setUndo(null)
-  }
+  const { groups, now } = state
+  const pendingNow = countDue(groups)
+  const total = pendingNow + groups.besok.length
 
   return (
     <>
@@ -73,11 +86,17 @@ export function TodayScreen() {
       />
 
       <main className="flex-1 pb-28">
+        {error && (
+          <p role="alert" className="mx-4 mt-4 rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive">
+            {error}
+          </p>
+        )}
+
         {total === 0 ? (
           <EmptyState
             icon={CalendarClock}
             title="Tidak ada follow-up"
-            description="Jadwalkan follow-up dari halaman chat, nanti muncul di sini."
+            description="Pengingat otomatis (hari ke-3, 5, 7) muncul di sini. Anda juga bisa menjadwalkan sendiri dari halaman chat."
             action={
               <Link href="/" className="flex h-12 items-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground">
                 Buka Inbox
@@ -88,7 +107,7 @@ export function TodayScreen() {
           <>
             <nav aria-label="Ringkasan follow-up" className="grid grid-cols-3 gap-2 px-4 pt-4">
               {GROUPS.map((g) => {
-                const count = grouped[g.key].length
+                const count = groups[g.key].length
                 const late = g.key === 'terlambat' && count > 0
                 return (
                   <a
@@ -111,7 +130,7 @@ export function TodayScreen() {
             </nav>
 
             {GROUPS.map((g) => {
-              const list = grouped[g.key]
+              const list = groups[g.key]
               const late = g.key === 'terlambat'
               const Icon = g.icon
               return (
@@ -131,8 +150,17 @@ export function TodayScreen() {
                     <p className="rounded-xl border border-dashed bg-card/60 px-4 py-4 text-muted-foreground">{g.empty}</p>
                   ) : (
                     <ul className="flex flex-col gap-3">
-                      {list.map((lead) => (
-                        <FollowUpCard key={lead.id} lead={lead} late={late} onDone={() => handleDone(lead)} />
+                      {list.map((item) => (
+                        <FollowUpCard
+                          key={item.id}
+                          item={item}
+                          late={late}
+                          now={now}
+                          busy={pending !== null}
+                          pendingAction={pending?.id === item.id ? pending.action : null}
+                          onDone={() => act(item.id, 'done')}
+                          onSkip={() => act(item.id, 'skipped')}
+                        />
                       ))}
                     </ul>
                   )}
@@ -142,23 +170,6 @@ export function TodayScreen() {
           </>
         )}
       </main>
-
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-40 mx-auto w-full max-w-[480px] px-4">
-        {undo && (
-          <div className="pointer-events-auto flex items-center gap-3 rounded-xl bg-foreground py-2 pl-4 pr-2 text-background shadow-lg">
-            <p className="min-w-0 flex-1 text-sm">
-              Follow-up <span className="font-semibold">{undo.lead.nama || 'calon jamaah'}</span> selesai
-            </p>
-            <button
-              type="button"
-              onClick={handleUndo}
-              className="h-12 shrink-0 rounded-lg px-4 font-semibold text-primary-soft hover:bg-background/10"
-            >
-              Batalkan
-            </button>
-          </div>
-        )}
-      </div>
     </>
   )
 }

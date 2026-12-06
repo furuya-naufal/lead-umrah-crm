@@ -3,9 +3,8 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { CalendarCheck, Columns3, Ellipsis, MessageCircle, Table2 } from 'lucide-react'
-import { useCrm } from '@/lib/store'
-import { dayDiffFromNow, getMockNow } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useDueCount } from './use-due-count'
 import { useUnreadChats } from './use-unread-chats'
 
 const TABS = [
@@ -18,10 +17,9 @@ const TABS = [
 
 export function BottomNav() {
   const pathname = usePathname()
-  const { leads } = useCrm()
-  // Inbox: data Supabase (Sesi 5b). Hari Ini: masih mock sampai Sesi 6.
+  // Keduanya data Supabase: Inbox (Sesi 5b), Hari Ini = Terlambat + Hari Ini tanpa Besok (Sesi 6c).
   const unreadChats = useUnreadChats()
-  const dueToday = leads.filter((l) => l.followUpAt && dayDiffFromNow(l.followUpAt, getMockNow()) <= 0).length
+  const dueToday = useDueCount()
 
   const badges: Record<string, number> = { '/': unreadChats, '/hari-ini': dueToday }
 
