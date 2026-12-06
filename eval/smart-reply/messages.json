@@ -1,0 +1,1343 @@
+{
+  "version": "1.0",
+  "frozen_at": "2026-12-06",
+  "note": "100 pesan calon jamaah SINTETIS (dummy), ditulis setelah template dibekukan. Label = maksud pertanyaan, bukan kecocokan keyword.",
+  "messages": [
+    {
+      "id": "M001",
+      "text": "Assalamualaikum kak, harga umroh reguler brp ya?",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Reguler",
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M002",
+      "text": "harganya berapa kak utk 2 org",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": 2,
+        "jenis_paket": null,
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M003",
+      "text": "Kak biaya paket turki skrg brp?",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Turkey",
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M004",
+      "text": "Mau tanya harganya kak",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M005",
+      "text": "Ongkos umroh sekeluarga kira2 habis brp ya kak",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M006",
+      "text": "Ada paket yang murah ga kak? budget sy 30an",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Hemat / Promo",
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M007",
+      "text": "kak promo desember masih ada? biayanya",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Hemat / Promo",
+        "prioritas": [
+          "Harga",
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M008",
+      "text": "Paket dubai kena berapa per orangnya?",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Dubai",
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M009",
+      "text": "Pricelist umroh ada kak?",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M010",
+      "text": "Totalnya jadi brapa kak kalau ber4",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": 4,
+        "jenis_paket": null,
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M011",
+      "text": "Kak utk 3 org paket cairo brp semuanya",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": 3,
+        "jenis_paket": "Plus Cairo",
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M012",
+      "text": "Mahal ga kak umroh plus turki?",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Turkey",
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M013",
+      "text": "Saya mau umroh berdua sama ibu, harga paket hemat brp kak",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": 2,
+        "jenis_paket": "Hemat / Promo",
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M014",
+      "text": "Ada cicilan ga kak? harga totalnya brp",
+      "expected_template": "T1",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M015",
+      "text": "Jadwal umroh bulan maret ada kak?",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M016",
+      "text": "Kapan berangkat paket reguler kak?",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Reguler",
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M017",
+      "text": "kpn berangkat yg terdekat kak",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M018",
+      "text": "Jadwalnya kapan aja kak paket turki",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Turkey",
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M019",
+      "text": "Kalau bulan Juni ada keberangkatan kak?",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M020",
+      "text": "Rencana mau berangkat januari, masih ada seat?",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M021",
+      "text": "Kak keberangkatan bulan apa saja yg tersedia?",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M022",
+      "text": "Ada jadwal haji tahun depan kak?",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Haji",
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M023",
+      "text": "Mau umroh pas libur sekolah kak, ada ga",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M024",
+      "text": "Paket dubai berangkat tgl brp kak",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Dubai",
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M025",
+      "text": "Saya ber3 kak, kapan berangkat paling cepat?",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": 3,
+        "jenis_paket": null,
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M026",
+      "text": "Kak jadwal keberangkatan umroh ramadhan sudah keluar?",
+      "expected_template": "T2",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M027",
+      "text": "Berangkat dari mana kak?",
+      "expected_template": "T3",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M028",
+      "text": "Kak berangkatnya dari kota apa ya",
+      "expected_template": "T3",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M029",
+      "text": "Bisa berangkat dari Surabaya ga kak?",
+      "expected_template": "T3",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M030",
+      "text": "Saya di Medan kak, harus ke Jakarta dulu?",
+      "expected_template": "T3",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M031",
+      "text": "Bandaranya soetta ya kak?",
+      "expected_template": "T3",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M032",
+      "text": "Kumpulnya di mana kak sebelum berangkat",
+      "expected_template": "T3",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M033",
+      "text": "dari kota mana aja keberangkatannya kak",
+      "expected_template": "T3",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M034",
+      "text": "Ada keberangkatan dari Makassar?",
+      "expected_template": "T3",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M035",
+      "text": "Kak sy dr Bandung, brngkt dr mana ya",
+      "expected_template": "T3",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M036",
+      "text": "Titik kumpul jamaah di bandara mana kak",
+      "expected_template": "T3",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M037",
+      "text": "Hotelnya bintang berapa kak?",
+      "expected_template": "T4",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M038",
+      "text": "Jarak hotel ke masjid jauh ga kak",
+      "expected_template": "T4",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M039",
+      "text": "Hotelnya dekat masjid kak? Ibu saya sudah lansia",
+      "expected_template": "T4",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": [
+          "dekat masjid",
+          "lansia"
+        ]
+      }
+    },
+    {
+      "id": "M040",
+      "text": "Kak nginepnya di mana di Mekkah?",
+      "expected_template": "T4",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M041",
+      "text": "Penginapan di madinah jalan kaki ke nabawi bisa?",
+      "expected_template": "T4",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M042",
+      "text": "Hotel di mekkah apa namanya kak",
+      "expected_template": "T4",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M043",
+      "text": "Hotelnya yg dekat ya kak, kami bawa bayi",
+      "expected_template": "T4",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": [
+          "bayi"
+        ]
+      }
+    },
+    {
+      "id": "M044",
+      "text": "Bisa upgrade hotel bintang 5 kak?",
+      "expected_template": "T4",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": [
+          "upgrade"
+        ]
+      }
+    },
+    {
+      "id": "M045",
+      "text": "Hotel paket hemat bintang berapa kak",
+      "expected_template": "T4",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Hemat / Promo",
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M046",
+      "text": "Kamar hotelnya isi berapa orang kak",
+      "expected_template": "T4",
+      "also_acceptable": [
+        "T5"
+      ],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M047",
+      "text": "Fasilitasnya apa aja kak?",
+      "expected_template": "T5",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M048",
+      "text": "Sudah dapat apa aja kak dari paketnya",
+      "expected_template": "T5",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M049",
+      "text": "Harga segitu termasuk apa aja kak?",
+      "expected_template": "T5",
+      "also_acceptable": [
+        "T1"
+      ],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Harga",
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M050",
+      "text": "Makannya gimana kak, prasmanan?",
+      "expected_template": "T5",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M051",
+      "text": "Dapat koper sama kain ihram ga kak?",
+      "expected_template": "T5",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M052",
+      "text": "Visa sama tiket udah include kak?",
+      "expected_template": "T5",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M053",
+      "text": "Ada muthawif yang dampingi kak?",
+      "expected_template": "T5",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M054",
+      "text": "Perlengkapan umroh dikasih semua kak?",
+      "expected_template": "T5",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M055",
+      "text": "Pesawatnya pakai apa kak?",
+      "expected_template": "T6",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M056",
+      "text": "Maskapai apa kak yg dipakai",
+      "expected_template": "T6",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M057",
+      "text": "Naik apa kak ke saudinya",
+      "expected_template": "T6",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M058",
+      "text": "Transit dimana kak? Ibu saya pakai kursi roda",
+      "expected_template": "T6",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": [
+          "kursi roda"
+        ]
+      }
+    },
+    {
+      "id": "M059",
+      "text": "Direct flight atau transit kak",
+      "expected_template": "T6",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M060",
+      "text": "Pakai garuda atau saudia kak?",
+      "expected_template": "T6",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M061",
+      "text": "Terbangnya berapa jam kak",
+      "expected_template": "T6",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M062",
+      "text": "Penerbangan langsung ke jeddah kak?",
+      "expected_template": "T6",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M063",
+      "text": "Paket reguler berapa hari kak?",
+      "expected_template": "T7",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Reguler",
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M064",
+      "text": "Brp hari kak umroh plus turki",
+      "expected_template": "T7",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Turkey",
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M065",
+      "text": "Durasinya berapa lama kak",
+      "expected_template": "T7",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M066",
+      "text": "Lama perjalanan umroh plus dubai kak?",
+      "expected_template": "T7",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Dubai",
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M067",
+      "text": "Berapa malam di mekkah kak?",
+      "expected_template": "T7",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M068",
+      "text": "Umroh 9 hari atau 12 hari kak?",
+      "expected_template": "T7",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M069",
+      "text": "Cuti sy cuma seminggu kak, cukup ga",
+      "expected_template": "T7",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M070",
+      "text": "Total berapa hari kak paket cairo",
+      "expected_template": "T7",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Cairo",
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M071",
+      "text": "kak itu 12 hari sudah sama perjalanan pulang?",
+      "expected_template": "T7",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M072",
+      "text": "Itinerary paket turki ada kak?",
+      "expected_template": "T8",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Turkey",
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M073",
+      "text": "Mampir kemana aja kak paket dubai",
+      "expected_template": "T8",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Dubai",
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M074",
+      "text": "Ada city tour nya kak?",
+      "expected_template": "T8",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M075",
+      "text": "Di turki jalan2 ke mana aja kak",
+      "expected_template": "T8",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Turkey",
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M076",
+      "text": "Wisatanya apa aja kak paket cairo",
+      "expected_template": "T8",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Cairo",
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M077",
+      "text": "Ke piramida ga kak paket mesir",
+      "expected_template": "T8",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Cairo",
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M078",
+      "text": "Rundown acaranya bisa dikirim kak?",
+      "expected_template": "T8",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M079",
+      "text": "Paket plus dubai ke burj khalifa ga kak",
+      "expected_template": "T8",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": "Plus Dubai",
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M080",
+      "text": "Ziarah ke mana aja kak di madinah",
+      "expected_template": "T8",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M081",
+      "text": "Assalamualaikum",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M082",
+      "text": "Kak bisa dicicil ga?",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M083",
+      "text": "DP nya berapa kak",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M084",
+      "text": "Syarat dokumennya apa aja kak?",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M085",
+      "text": "Paspor saya belum ada kak, bisa dibantu?",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M086",
+      "text": "Vaksin meningitis wajib ga kak",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M087",
+      "text": "Terima kasih infonya kak",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M088",
+      "text": "Saya pikir2 dulu ya kak",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M089",
+      "text": "Bisa minta nomor rekening kak?",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M090",
+      "text": "Sudah transfer ya kak",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M091",
+      "text": "Kak ini dengan travel apa ya?",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M092",
+      "text": "Anak umur 5 th perlu bayar penuh?",
+      "expected_template": "none",
+      "also_acceptable": [
+        "T1"
+      ],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Harga"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M093",
+      "text": "Ok kak nanti saya kabari",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M094",
+      "text": "Kak saya mau daftar, caranya gimana?",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M095",
+      "text": "Boleh minta brosur kak",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M096",
+      "text": "Pelunasan paling lambat kapan kak",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [
+          "Harga",
+          "Jadwal"
+        ],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M097",
+      "text": "Mau tanya untuk umroh lansia 70 th bisa?",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": [
+          "lansia"
+        ]
+      }
+    },
+    {
+      "id": "M098",
+      "text": "Kak kami suami istri minta sekamar ya",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": 2,
+        "jenis_paket": null,
+        "prioritas": [
+          "Fasilitas"
+        ],
+        "request_khusus": [
+          "sekamar"
+        ]
+      }
+    },
+    {
+      "id": "M099",
+      "text": "Wa'alaikumsalam, iya kak saya yg isi form tadi",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    },
+    {
+      "id": "M100",
+      "text": "[Gambar]",
+      "expected_template": "none",
+      "also_acceptable": [],
+      "expected_fields": {
+        "jumlah_pax": null,
+        "jenis_paket": null,
+        "prioritas": [],
+        "request_khusus": []
+      }
+    }
+  ]
+}
