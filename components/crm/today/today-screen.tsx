@@ -9,6 +9,7 @@ import { EmptyState, ErrorState } from '@/components/crm/state-views'
 import { countDue, type FollowUpGroup } from '@/lib/followups/jakarta'
 import { createInFlightGuard } from '@/lib/inFlightGuard'
 import { cn } from '@/lib/utils'
+import { AddFollowUpButton } from './add-follow-up-button'
 import { FollowUpCard } from './follow-up-card'
 import { followUpActions } from './follow-up-actions'
 import { notifyFollowUpsChanged } from './followup-events'
@@ -83,6 +84,7 @@ export function TodayScreen() {
       <AppTopBar
         title="Hari Ini"
         subtitle={pendingNow > 0 ? `${pendingNow} follow-up perlu dikerjakan` : 'Semua follow-up beres'}
+        actions={<AddFollowUpButton onAdded={reload} />}
       />
 
       <main className="flex-1 pb-28">
@@ -96,7 +98,7 @@ export function TodayScreen() {
           <EmptyState
             icon={CalendarClock}
             title="Tidak ada follow-up"
-            description="Pengingat otomatis (hari ke-3, 5, 7) muncul di sini. Anda juga bisa menjadwalkan sendiri dari halaman chat."
+            description="Pengingat otomatis (hari ke-3, 5, 7) muncul di sini. Anda juga bisa menjadwalkan sendiri lewat tombol kalender di kanan atas."
             action={
               <Link href="/" className="flex h-12 items-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground">
                 Buka Inbox

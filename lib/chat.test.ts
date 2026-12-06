@@ -104,11 +104,11 @@ describe("toChatLead", () => {
   })
 
   it("follow-up pending terdekat: auto → 'hari ke-N', manual → catatan", () => {
-    const auto = toChatLead(leadRow({ follow_ups: [{ due_at: "2026-12-04T02:00:00Z", kind: "auto", sequence_day: 3, note: null }] }))
-    expect(auto.nextFollowUp).toEqual({ dueAt: "2026-12-04T02:00:00Z", label: "Follow-up hari ke-3" })
-    const manual = toChatLead(leadRow({ follow_ups: [{ due_at: "2026-12-09T02:00:00Z", kind: "manual", sequence_day: null, note: " Tanya DP " }] }))
+    const auto = toChatLead(leadRow({ follow_ups: [{ id: "f1", due_at: "2026-12-04T02:00:00Z", kind: "auto", sequence_day: 3, note: null }] }))
+    expect(auto.nextFollowUp).toEqual({ id: "f1", dueAt: "2026-12-04T02:00:00Z", label: "Follow-up hari ke-3" })
+    const manual = toChatLead(leadRow({ follow_ups: [{ id: "f2", due_at: "2026-12-09T02:00:00Z", kind: "manual", sequence_day: null, note: " Tanya DP " }] }))
     expect(manual.nextFollowUp?.label).toBe("Tanya DP")
-    const noNote = toChatLead(leadRow({ follow_ups: [{ due_at: "2026-12-09T02:00:00Z", kind: "manual", sequence_day: null, note: null }] }))
+    const noNote = toChatLead(leadRow({ follow_ups: [{ id: "f2", due_at: "2026-12-09T02:00:00Z", kind: "manual", sequence_day: null, note: null }] }))
     expect(noNote.nextFollowUp?.label).toBe("Follow-up manual")
   })
 })

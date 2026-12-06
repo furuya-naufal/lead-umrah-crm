@@ -528,3 +528,12 @@ Keputusan yang muncul saat Sesi 1–3 dikerjakan di Claude Code dan disetujui us
 - **Perbaikan bug tes browser:** setelah aksi agen berhasil (kirim, edit, ubah kategori/tahap, keputusan saran) layar **langsung memuat ulang**; Realtime hanya cadangan. Tombol terkunci sampai respons + muat ulang selesai (`lib/inFlightGuard.ts`) → mencegah kiriman ganda.
 - **Keterbatasan:** override manual belum bisa kembali ke otomatis; lead dibuka lagi dari Batal tidak dapat follow-up baru; `usage_count` bisa kurang 1 bila bersamaan; tanpa transaksi, kegagalan setelah pesan tersimpan tidak membatalkan kiriman; "Catat manual" di luar 24 jam belum dibuat.
 
+### 7g. Hari Ini & follow-up (Sesi 6, 6 Des)
+- **Layar Hari Ini** (READ langsung lewat RLS): `follow_ups` status `pending` dengan `due_at` < awal lusa WIB (= sampai akhir hari besok), digabung nama/kategori/tahap/paket lead. Tiga grup sesuai #12: **Terlambat / Hari Ini / Besok**. `GET /api/follow-ups/today` **tidak dibuat** (READ sederhana boleh langsung `supabase-js`, aturan 7).
+- **Terlambat = jatuh tempo di hari sebelum hari ini (tanggal WIB), bukan soal jam** — sesuai konsep "daftar pengingat pagi". Zona tetap Asia/Jakarta (UTC+7, tanpa DST). **Badge bottom nav = Terlambat + Hari Ini** (tanpa Besok).
+- **Selesai / Lewati:** `PATCH /api/follow-ups/:id` (#14). Selesai → `done` + `completed_at`; Lewati → `skipped`. Update bersyarat `status = pending` → 409 jika sudah berubah. **Final (tanpa undo).**
+- **Tambah manual:** `POST /api/leads/:id/follow-ups` (#13), dari Hari Ini (pilih lead dulu) dan dari header Chat. Ditolak: tanggal lampau (toleransi 1 menit), > 365 hari, catatan > 200 huruf, lead Closing/Batal. Tidak ada edit/hapus follow-up.
+- **Log `activities`:** tanpa migration; `followup_done` dengan `payload.action` = `done` / `skipped` / `created` (seed lama tanpa `action` = selesai).
+- Sistem hanya **mengingatkan**: tidak ada kode follow-up yang memanggil WabaClient (aturan 1). Setelah aksi agen, layar langsung memuat ulang dan badge dihitung ulang; Realtime hanya cadangan.
+- **Keterbatasan:** `profiles.timezone` & `profiles.followup_time` belum dibaca (semua WIB, pilihan cepat jam 09:00); follow-up yang `cancelled` oleh trigger tidak bisa dihidupkan lagi.
+

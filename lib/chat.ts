@@ -34,7 +34,7 @@ export type ChatLeadRow = {
   /** Embedded select `packages(nama)` (null jika Jenis Paket kosong). */
   packages: { nama: string } | null
   /** Embedded select follow_ups pending, urut due_at naik, maksimal 1. */
-  follow_ups: { due_at: string; kind: "auto" | "manual"; sequence_day: number | null; note: string | null }[]
+  follow_ups: { id: string; due_at: string; kind: "auto" | "manual"; sequence_day: number | null; note: string | null }[]
 }
 
 export type ChatMessageRow = {
@@ -85,7 +85,7 @@ export type ChatLead = {
   lastInboundAt: string | null
   unreadCount: number
   isSimulated: boolean
-  nextFollowUp: { dueAt: string; label: string } | null
+  nextFollowUp: { id: string; dueAt: string; label: string } | null
 }
 
 export type ChatMessage = {
@@ -142,6 +142,7 @@ export function toChatLead(row: ChatLeadRow): ChatLead {
     isSimulated: row.is_simulated,
     nextFollowUp: fu
       ? {
+          id: fu.id,
           dueAt: fu.due_at,
           label: fu.kind === "auto" && fu.sequence_day ? `Follow-up hari ke-${fu.sequence_day}` : fu.note?.trim() || "Follow-up manual",
         }

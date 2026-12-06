@@ -28,7 +28,7 @@ const LEAD_SELECT =
   'id, nama, no_telp, tanggal_masuk, package_id, jumlah_pax, daerah, sumber, kategori, kategori_override, kategori_reason, ' +
   'kategori_saran, kategori_saran_alasan, kategori_saran_dismissed, prioritas, request_khusus, keterangan, tahap, ' +
   'field_sources, last_inbound_at, unread_count, is_simulated, packages(nama), ' +
-  'follow_ups(due_at, kind, sequence_day, note)'
+  'follow_ups(id, due_at, kind, sequence_day, note)'
 
 const REFETCH_DELAY_MS = 300
 
