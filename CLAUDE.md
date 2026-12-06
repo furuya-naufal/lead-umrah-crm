@@ -114,7 +114,7 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
     - [x] 3c-2. `lib/eval/metrics.ts` (P/R/F1 top-1, Hit@k, FP pada none, akurasi ekstraksi) + 13 test; `eval/dataset.ts` + cek SHA-256 di `pnpm test`; `pnpm eval` (`vitest.eval.config.mts`). **Eval pertama (6 Des 2026, tanpa perubahan apa pun setelahnya):** V1 exact P 85.7% · R 52.5% · F1 65.1% · Hit@3 53.8% · FP-none 1/20; V2 suffix stripping P 89.7% · R 65.0% · F1 75.4% · Hit@3 67.5% · FP-none 1/20. Ekstraksi: pax 97% · paket 100% · prioritas 67% · request khusus 99%
 - [ ] 4. Pesan masuk + Inbox realtime (dipecah 4a–4c)
   - [x] 4a. `lib/waba/payload.ts` (`normalizePhone`, `buildSimulatedPayload` format Meta, `parseInboundPayload` + `statuses[]`) + `lib/inbound/planInbound.ts` (extract → merge → classify → patch + activities; non-teks dilewati) + 34 unit test; dependency `zod` (6 Des 2026)
-  - [ ] 4b. `processInbound()` + `POST /api/simulator/inbound` + MockWabaClient (anti-duplikat via UNIQUE `wa_message_id` / `(user_id, no_telp)` + tangani 23505)
+  - [x] 4b. `lib/inbound/processInbound.ts` (lewat interface `InboundStore`; 23505 pesan → `duplicate` & berhenti, 23505 lead → ambil lead yang ada) + `lib/inbound/supabaseStore.ts` + `lib/supabase/admin.ts` + `lib/waba/client.ts` (`MockWabaClient`, `getWabaMode`) + `POST /api/simulator/inbound` (Zod, `wa_accounts` milik user via RLS) + 21 unit test. Uji integrasi ke DB asli (akun demo, nomor dummy `62812999…`): lead baru WARM + saran HOT, payload ganda → 1 pesan, 2 pesan bersamaan → 1 lead, 23505 pesan tanpa pre-check → `duplicate`. Tanpa login → 401 (6 Des 2026)
   - [ ] 4c. Inbox membaca Supabase + Realtime
 - [ ] 5. Chat
 - [ ] 6. Hari Ini
@@ -157,3 +157,12 @@ Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke 
 - **Aturan setelah eval pertama (user):** berapa pun hasilnya, **JANGAN ubah `matchTemplates`, keyword template, atau dataset** supaya angka naik. Pesan yang meleset dilaporkan sebagai **temuan** (contoh pesan + penyebab), tidak diperbaiki.
 - **Keterbatasan:** lead yang menjadi WARM karena keyword WARM buatan agen bisa **kembali COLD** bila pesan berikutnya tidak memuat keyword itu dan data belum lengkap (langkah 3 hanya mengecek pesan terbaru). Dampak kecil karena daftar keyword WARM default kosong.
 - Prioritas Jadwal hanya mengenali **nama bulan lengkap** (januari–desember). **Keterbatasan:** singkatan bulan ("mar", "des") tidak dikenali.
+
+**6 Des 2026 (Sesi 4 Pesan masuk):**
+- Keyword request khusus untuk ekstraksi diambil **hanya dari aturan HOT yang aktif**. Aturan HOT dimatikan → kolom Request khusus juga tidak terisi otomatis (dan tidak ada saran HOT).
+- Anti-duplikat mengandalkan **constraint UNIQUE di DB**: `messages.wa_message_id` (insert gagal 23505 → dianggap duplikat, berhenti tanpa update lead) dan `leads (user_id, no_telp)` (23505 → ambil lead yang sudah ada). Pre-check `messageExists` hanya penghemat kerja.
+- `processInbound()` ada di `lib/inbound/processInbound.ts` (bukan `lib/inbound.ts`, karena sudah ada folder `lib/inbound/`). Akses DB lewat interface `InboundStore` supaya kasus 23505 bisa dites tanpa DB.
+- Pesan masuk disimpan dengan `created_at` = waktu pesan dari payload Meta; `messages.raw` = potongan `value` Meta untuk satu pesan itu (metadata + contacts + messages[0]); jenis pesan (VN/gambar) dibaca dari `raw`.
+- Nama dari profil WA hanya mengisi kolom nama yang **kosong** dan bukan manual. Pesan non-teks (VN, gambar walau ada caption) tidak diproses rule engine.
+- `WABA_MODE=live` saat ini **error jelas** (CloudApiClient belum dibuat, Should), tidak diam-diam jatuh ke mock.
+- **Keterbatasan (terbukti di uji integrasi):** tanpa transaksi, 2 pesan dari nomor yang sama di detik yang sama → `unread_count` bisa kurang 1 (lead uji: 2 pesan, unread 1). Lead & pesan tetap tidak dobel.
