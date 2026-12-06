@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarPlus, Search } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import { BottomSheet } from '@/components/crm/bottom-sheet'
 import { CategoryBadge } from '@/components/crm/badges'
 import { LeadAvatar } from '@/components/crm/lead-avatar'
@@ -10,7 +10,7 @@ import { filterPickLeads, type PickLead } from '@/lib/followups/leadPicker'
 import { AddFollowUpSheet } from './add-follow-up-sheet'
 import { usePickLeads } from './use-pick-leads'
 
-// Tombol "Tambah follow-up" di Hari Ini: pilih lead dulu → lalu sheet jadwal (sama dengan di Chat).
+// Tombol besar berlabel "Tambah follow-up" di Hari Ini (mudah ditemukan responden SUS): pilih lead dulu → lalu sheet jadwal (sama dengan di Chat).
 export function AddFollowUpButton({ onAdded }: { onAdded: () => Promise<void> }) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [target, setTarget] = useState<PickLead | null>(null)
@@ -33,10 +33,10 @@ export function AddFollowUpButton({ onAdded }: { onAdded: () => Promise<void> })
           setQuery('')
           setPickerOpen(true)
         }}
-        aria-label="Tambah follow-up"
-        className="flex size-12 shrink-0 items-center justify-center rounded-xl text-primary hover:bg-muted"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary bg-card text-base font-semibold text-primary shadow-soft hover:bg-primary-soft"
       >
-        <CalendarPlus className="size-6" aria-hidden />
+        <Plus className="size-6" aria-hidden />
+        Tambah follow-up
       </button>
 
       <BottomSheet

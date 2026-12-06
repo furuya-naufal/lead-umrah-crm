@@ -84,10 +84,13 @@ export function TodayScreen() {
       <AppTopBar
         title="Hari Ini"
         subtitle={pendingNow > 0 ? `${pendingNow} follow-up perlu dikerjakan` : 'Semua follow-up beres'}
-        actions={<AddFollowUpButton onAdded={reload} />}
       />
 
       <main className="flex-1 pb-28">
+        <div className="px-4 pt-4">
+          <AddFollowUpButton onAdded={reload} />
+        </div>
+
         {error && (
           <p role="alert" className="mx-4 mt-4 rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive">
             {error}
@@ -98,7 +101,7 @@ export function TodayScreen() {
           <EmptyState
             icon={CalendarClock}
             title="Tidak ada follow-up"
-            description="Pengingat otomatis (hari ke-3, 5, 7) muncul di sini. Anda juga bisa menjadwalkan sendiri lewat tombol kalender di kanan atas."
+            description="Pengingat otomatis (hari ke-3, 5, 7) muncul di sini. Anda juga bisa menjadwalkan sendiri lewat tombol Tambah follow-up di atas."
             action={
               <Link href="/" className="flex h-12 items-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground">
                 Buka Inbox
