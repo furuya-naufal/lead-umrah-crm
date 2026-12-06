@@ -10,7 +10,7 @@
 | 4 | Daftar API endpoint | ✅ Draft (2 Des 2026) |
 | 5 | Rule engine COLD/WARM/HOT + keyword matcher Smart Reply | ✅ Final (2 Des 2026) |
 | 6 | CLAUDE.md baru untuk repo Web App | ✅ Ada di repo (2 Des 2026) |
-| 7 | Revisi implementasi (Sesi 1–4) | ✅ 4–6 Des 2026 — **bagian 7 menang jika bertentangan dengan bagian 1–5** |
+| 7 | Revisi implementasi (Sesi 1–5) | ✅ 4–6 Des 2026 — **bagian 7 menang jika bertentangan dengan bagian 1–5** |
 
 ---
 
@@ -396,6 +396,7 @@ Kalimat kompleks ("istri, anak 7 th dan 1 th 10 bln") **tidak dipaksa** jadi ang
 
 ### 5c. `mergeFields(lead, extracted)`
 Isi kolom hanya jika **kosong** atau `field_sources[kolom] = auto`. Kolom `manual` tidak pernah ditimpa. Prioritas digabung (union), tidak menghapus pilihan agen.
+> **Revisi 6 Des (5e, keputusan user):** jika `field_sources.prioritas = "manual"`, Prioritas **tidak ditambah otomatis lagi** (aturan 3). Union hanya untuk sumber `auto`/tanpa sumber. Output `pnpm eval` sebelum & sesudah identik.
 
 ### 5d. `classifyLead(lead, rules, newRequestKhusus, messageText?)` — rule engine kategori
 > Revisi 6 Des: input opsional `messageText` ditambahkan karena aturan keyword WARM (langkah 3) perlu teks pesan (lihat 7c).
@@ -517,3 +518,13 @@ Keputusan yang muncul saat Sesi 1–3 dikerjakan di Claude Code dan disetujui us
 - `WabaClient`: `MockWabaClient` (default). `WABA_MODE=live` → error jelas (CloudApiClient = Should, belum dibuat).
 - Inbox membaca Supabase via RLS (lead + 1 pesan terakhir); **Realtime hanya pemicu query ulang**. Badge **Saran HOT** bergaris putus-putus (beda dari HOT sungguhan). Ringkasan "X lead bisa masuk HOT" dipindah ke Sesi 5 (bersama banner Saran HOT).
 - **Keterbatasan (terbukti):** tanpa transaksi, 2 pesan dari nomor sama di detik yang sama → `unread_count` bisa kurang 1; lead & pesan tetap tidak dobel. Realtime dites user di browser (6 Des): baris baru muncul tanpa refresh.
+
+### 7f. Chat (Sesi 5, 6 Des)
+- **Baca chat:** lead + paket + follow-up pending terdekat (baca saja) + pesan + activities lewat RLS; `POST /api/leads/:id/read` → `unread_count = 0` (saat dibuka & saat ada pesan masuk baru). Inbox & Chat memakai **jam asli** (sebelumnya jam palsu 12 Feb 2026); layar mock tetap memakai `getMockNow()` sampai diganti.
+- **Smart Reply:** `GET /api/leads/:id/suggestions` → `matchTemplates` V2, maks 3; muncul **hanya jika pesan terakhir = pesan masuk teks** (belum dibalas); keyword cocok tampil sebagai label di kartu; tap → `fillTemplate` ke kotak ketik, **tidak pernah terkirim otomatis**; tidak ada saran basi. Badge Inbox di bottom nav = jumlah lead dengan unread > 0.
+- **Kirim balasan:** `POST /api/messages/send` (Zod) via `lib/messages/sendMessage.ts` (`SendStore`), sesi login + RLS. Jendela **≤ 24 jam** dari `last_inbound_at` (tanpa pesan masuk = di luar) → di luar: 422 `outside_window` + tombol "Buka di WhatsApp" (wa.me membawa draf). Lead `is_simulated` tidak pernah memanggil Meta. Balasan pertama → Baru → Dihubungi (update bersyarat). `usage_count + 1`. WabaClient gagal → 502, pesan tidak disimpan. Status pesan keluar `sent`; centang delivered/read palsu → Sesi 10.
+- **Saran HOT & kategori/tahap:** banner Jadikan HOT / Abaikan; ringkasan "X lead bisa masuk HOT" di Inbox (tap = filter). Keputusan dicatat sebagai `category_changed` + `payload.action` (`saran_accepted` / `saran_dismissed` / `manual`) tanpa migration. Ubah kategori manual → `kategori_override = true` + alasan wajib 3–200 huruf; Jadikan HOT tidak menyalakan override; Abaikan menghapus saran + `dismissed = true`. Tahap boleh maju/mundur; Closing/Batal → follow-up dibatalkan trigger. Update bersyarat → 409 `conflict` jika lead berubah duluan.
+- **Edit Data Lead (5e):** `PATCH /api/leads/:id`; hanya kolom yang **diubah agen** dikirim; kolom berubah → `field_sources = manual`; **dikosongkan = manual kosong**; Request khusus bisa diedit; kategori dihitung ulang via `classifyLead` (Abaikan tidak di-reset); update bersyarat `updated_at` → 409. `kategori_reason` keputusan agen tidak ditimpa pesan masuk (`classificationPatch`).
+- **Perbaikan bug tes browser:** setelah aksi agen berhasil (kirim, edit, ubah kategori/tahap, keputusan saran) layar **langsung memuat ulang**; Realtime hanya cadangan. Tombol terkunci sampai respons + muat ulang selesai (`lib/inFlightGuard.ts`) → mencegah kiriman ganda.
+- **Keterbatasan:** override manual belum bisa kembali ke otomatis; lead dibuka lagi dari Batal tidak dapat follow-up baru; `usage_count` bisa kurang 1 bila bersamaan; tanpa transaksi, kegagalan setelah pesan tersimpan tidak membatalkan kiriman; "Catat manual" di luar 24 jam belum dibuat.
+
