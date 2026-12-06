@@ -2,23 +2,24 @@
 
 import { useEffect, useRef } from 'react'
 import { SendHorizontal, X } from 'lucide-react'
-import { useCrm } from '@/lib/store'
 
 export function Composer({
-  leadId,
   value,
   templateId,
+  disabledReason,
   onChange,
-  onSent,
+  onSubmit,
 }: {
-  leadId: string
   value: string
   templateId?: string
+  /** Diisi → kotak ketik & tombol Kirim nonaktif, alasannya ditampilkan. */
+  disabledReason?: string
   onChange: (value: string) => void
-  onSent: () => void
+  /** Hanya dipanggil saat agen menekan Kirim (aturan 1). */
+  onSubmit?: (text: string) => void
 }) {
-  const { sendMessage } = useCrm()
   const ref = useRef<HTMLTextAreaElement>(null)
+  const disabled = Boolean(disabledReason) || !onSubmit
 
   useEffect(() => {
     const el = ref.current
@@ -33,9 +34,8 @@ export function Composer({
 
   const send = () => {
     const text = value.trim()
-    if (!text) return
-    sendMessage(leadId, text, templateId)
-    onSent()
+    if (!text || disabled) return
+    onSubmit?.(text)
   }
 
   return (
@@ -46,6 +46,7 @@ export function Composer({
       }}
       className="border-t bg-card px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
+      {disabledReason && <p className="mb-1.5 px-1 text-xs text-muted-foreground">{disabledReason}</p>}
       {templateId && (
         <p className="mb-1.5 flex items-center justify-between px-1 text-xs text-muted-foreground">
           <span>Dari Saran Balasan. Periksa dulu sebelum dikirim.</span>
@@ -69,12 +70,13 @@ export function Composer({
           rows={1}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          disabled={disabled}
           placeholder="Tulis balasan..."
-          className="min-h-12 flex-1 resize-none rounded-2xl border border-input bg-background px-4 py-3 text-base leading-snug outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+          className="min-h-12 flex-1 resize-none rounded-2xl border border-input bg-background px-4 py-3 text-base leading-snug outline-none focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-60"
         />
         <button
           type="submit"
-          disabled={!value.trim()}
+          disabled={disabled || !value.trim()}
           className="flex h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-primary px-4 font-semibold text-primary-foreground transition-opacity hover:bg-primary/90 disabled:opacity-40"
         >
           <SendHorizontal className="size-5" aria-hidden />

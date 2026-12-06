@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { CalendarDays, CalendarPlus, Check, Sunrise } from 'lucide-react'
 import { BottomSheet } from '@/components/crm/bottom-sheet'
 import { Button } from '@/components/ui/button'
-import { formatDateTimeShort, isoFromNow } from '@/lib/format'
+import { formatDateTimeShort, getMockNow, isoFromNow } from '@/lib/format'
 import { useCrm } from '@/lib/store'
 import type { Lead } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -27,8 +27,8 @@ export function FollowUpSheet({
   const [note, setNote] = useState('')
 
   const options: { id: Pick; label: string; detail: string; icon: typeof Sunrise }[] = [
-    { id: 'besok', label: 'Besok pagi', detail: formatDateTimeShort(isoFromNow(1, '09:00')), icon: Sunrise },
-    { id: 'tiga', label: '3 hari lagi', detail: formatDateTimeShort(isoFromNow(3, '09:00')), icon: CalendarPlus },
+    { id: 'besok', label: 'Besok pagi', detail: formatDateTimeShort(isoFromNow(1, '09:00'), getMockNow()), icon: Sunrise },
+    { id: 'tiga', label: '3 hari lagi', detail: formatDateTimeShort(isoFromNow(3, '09:00'), getMockNow()), icon: CalendarPlus },
     { id: 'custom', label: 'Pilih tanggal', detail: 'Atur sendiri tanggal dan jam', icon: CalendarDays },
   ]
 

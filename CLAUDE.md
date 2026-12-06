@@ -116,7 +116,12 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
   - [x] 4a. `lib/waba/payload.ts` (`normalizePhone`, `buildSimulatedPayload` format Meta, `parseInboundPayload` + `statuses[]`) + `lib/inbound/planInbound.ts` (extract → merge → classify → patch + activities; non-teks dilewati) + 34 unit test; dependency `zod` (6 Des 2026)
   - [x] 4b. `lib/inbound/processInbound.ts` (lewat interface `InboundStore`; 23505 pesan → `duplicate` & berhenti, 23505 lead → ambil lead yang ada) + `lib/inbound/supabaseStore.ts` + `lib/supabase/admin.ts` + `lib/waba/client.ts` (`MockWabaClient`, `getWabaMode`) + `POST /api/simulator/inbound` (Zod, `wa_accounts` milik user via RLS) + 21 unit test. Uji integrasi ke DB asli (akun demo, nomor dummy `62812999…`): lead baru WARM + saran HOT, payload ganda → 1 pesan, 2 pesan bersamaan → 1 lead, 23505 pesan tanpa pre-check → `duplicate`. Tanpa login → 401 (6 Des 2026)
   - [x] 4c. `lib/inbox.ts` (`messagePreview` VN/gambar/lokasi/stiker dari `raw`, `toInboxItem`, `buildInboxItems`, filter & hitungan) + 12 unit test; `components/crm/inbox/use-inbox.ts` (1 query: leads + 1 pesan terakhir via embedded select `limit(1)`, Realtime `leads` & INSERT `messages` → query ulang dijeda 300 ms); Inbox tidak lagi memakai `useCrm()`; badge **Saran HOT** di baris Inbox. Query diuji ke DB asli (10 lead demo, 1 pesan/lead). Klik baris → Chat masih mock ("tidak ditemukan") sampai Sesi 5 (6 Des 2026)
-- [ ] 5. Chat
+- [ ] 5. Chat (dipecah 5a–5e)
+  - [x] 5a. `lib/chat.ts` (`toChatLead`, `buildThread` VN/gambar dari `raw`, `buildLeadDataRows` badge otomatis dari `field_sources`, `describeActivity` baca payload `from/to/by` & seed `dari/ke/oleh`, `isUuid`) + 18 unit test; `lib/format.ts` jam asli untuk Inbox & Chat (`getMockNow()` hanya layar mock) + 3 test; `components/crm/chat/use-chat.ts` (lead + paket + follow-up pending terdekat, pesan, activities; Realtime leads/messages/follow_ups lead ini → query ulang 300 ms); `POST /api/leads/:id/read` (sesi login + RLS, 404 jika bukan milik agen); Chat tidak lagi memakai `useCrm()`; Data Lead baca saja; kotak ketik nonaktif sampai 5c. Query diuji ke PostgREST asli; tanpa login → 401 / redirect `/login` (6 Des 2026)
+  - [ ] 5b. Smart Reply (`GET /api/leads/:id/suggestions`, V2, highlight keyword, tap → `fillTemplate`)
+  - [ ] 5c. Kirim balasan + jendela 24 jam (422 + wa.me), auto Baru → Dihubungi, `usage_count + 1`
+  - [ ] 5d. Banner Saran HOT + ringkasan Inbox, ubah kategori & tahap (`PATCH .../category`, `.../stage`)
+  - [ ] 5e. **Edit panel Data Lead (WAJIB)** — `PATCH /api/leads/:id`, `field_sources = manual`, hitung ulang kategori
 - [ ] 6. Hari Ini
 - [ ] 7. Pipeline
 - [ ] 8. Rekap
@@ -167,3 +172,20 @@ Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke 
 - Inbox: Realtime hanya dipakai sebagai **pemicu query ulang** (tidak menggabungkan data event satu per satu) supaya sederhana & selalu konsisten dengan RLS. Ringkasan "X lead bisa masuk HOT" saat app dibuka **belum** dibuat (badge per baris saja) → dikerjakan bersama banner Saran HOT di Sesi 5.
 - `WABA_MODE=live` saat ini **error jelas** (CloudApiClient belum dibuat, Should), tidak diam-diam jatuh ke mock.
 - **Keterbatasan (terbukti di uji integrasi):** tanpa transaksi, 2 pesan dari nomor yang sama di detik yang sama → `unread_count` bisa kurang 1 (lead uji: 2 pesan, unread 1). Lead & pesan tetap tidak dobel.
+
+**6 Des 2026 (Sesi 5 Chat — rencana disetujui user):**
+- Sesi 5 dipecah **5a–5e**; **5e = edit panel Data Lead (wajib, tidak boleh dilewati)**. Sampai 5e, tombol "Ubah data lead" disembunyikan.
+- **Jam asli** untuk Inbox & Chat (sebelumnya `getNow()` mengembalikan jam palsu 12 Feb 2026 → label "Kemarin"/tanggal di Inbox salah). `getMockNow()` hanya untuk layar yang masih mock (Hari Ini, bottom nav, `lib/store.tsx`) sampai layar itu diganti.
+- Header Chat: hanya follow-up pending terdekat (baca saja); tambah/ubah follow-up = Sesi 6.
+- Smart Reply hanya muncul jika **pesan terakhir di chat = pesan masuk berupa teks** (belum dibalas). VN/gambar → tanpa saran.
+- Ubah kategori manual → selalu `kategori_override = true`, alasan wajib. **Jadikan HOT** dari banner tidak menyalakan override (HOT tidak pernah turun otomatis). **Abaikan** → `kategori_saran_dismissed = true` + `kategori_saran` dihapus (badge Inbox ikut hilang).
+- Ubah tahap boleh ke tahap mana saja (maju/mundur).
+- Di luar 24 jam: hanya tombol **"Buka di WhatsApp"** (wa.me, teks draf ikut terisi). "Catat manual" ke log belum dibuat.
+- Centang delivered/read palsu dari MockWabaClient **ditunda ke Sesi 10**; di Sesi 5 pesan keluar cukup status `sent`.
+- Ringkasan "X lead bisa masuk HOT" = banner di atas Inbox; tap → hanya lead Saran HOT (tap lagi untuk kembali).
+- Payload `activities` baru memakai kunci `from`/`to`/`by` (sama dengan `planInbound`); seed lama memakai `dari`/`ke`/`oleh` → tampilan log membaca keduanya.
+- **Keterbatasan (dicatat atas permintaan user):**
+  - Override kategori manual **belum bisa dikembalikan ke otomatis** (tidak ada tombol "kembali ke otomatis").
+  - Lead yang dibuka lagi dari **Batal** tidak mendapat follow-up baru (follow-up yang sudah `cancelled` tetap batal).
+  - `usage_count + 1` memakai baca-lalu-tulis (tanpa migration RPC) → bisa **kurang 1** jika dua kiriman memakai template yang sama bersamaan.
+  - Badge unread di bottom nav masih membaca data mock (diganti saat layar terkait dibangun).

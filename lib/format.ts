@@ -1,9 +1,13 @@
 import { MOCK_NOW } from './mock-data'
-import type { Lead } from './types'
 
 const TZ = 'Asia/Jakarta'
 
-export function getNow(): Date {
+/**
+ * Jam PALSU (12 Feb 2026) — hanya untuk layar yang masih memakai data mock v0
+ * (Hari Ini, bottom nav, lib/store.tsx). Layar yang membaca Supabase (Inbox, Chat)
+ * memakai jam asli: fungsi di bawah default-nya `new Date()`.
+ */
+export function getMockNow(): Date {
   return new Date(MOCK_NOW)
 }
 
@@ -16,9 +20,10 @@ function dayKey(date: Date): string {
   }).format(date)
 }
 
-export function dayDiffFromNow(iso: string): number {
+/** Selisih hari kalender (zona Asia/Jakarta) antara `iso` dan `now`. 0 = hari yang sama. */
+export function dayDiffFromNow(iso: string, now: Date = new Date()): number {
   const a = Date.parse(dayKey(new Date(iso)))
-  const b = Date.parse(dayKey(getNow()))
+  const b = Date.parse(dayKey(now))
   return Math.round((a - b) / 86_400_000)
 }
 
@@ -42,8 +47,8 @@ export function formatDate(iso: string): string {
   }).format(new Date(iso))
 }
 
-export function formatDayLabel(iso: string): string {
-  const diff = dayDiffFromNow(iso)
+export function formatDayLabel(iso: string, now: Date = new Date()): string {
+  const diff = dayDiffFromNow(iso, now)
   if (diff === 0) return 'Hari ini'
   if (diff === -1) return 'Kemarin'
   if (diff === 1) return 'Besok'
@@ -55,8 +60,8 @@ export function formatDayLabel(iso: string): string {
   }).format(new Date(iso))
 }
 
-export function formatListTime(iso: string): string {
-  const diff = dayDiffFromNow(iso)
+export function formatListTime(iso: string, now: Date = new Date()): string {
+  const diff = dayDiffFromNow(iso, now)
   if (diff === 0) return formatTime(iso)
   if (diff === -1) return 'Kemarin'
   return new Intl.DateTimeFormat('id-ID', {
@@ -66,8 +71,8 @@ export function formatListTime(iso: string): string {
   }).format(new Date(iso))
 }
 
-export function formatDateTimeShort(iso: string): string {
-  return `${formatDayLabel(iso)}, ${formatTime(iso)}`
+export function formatDateTimeShort(iso: string, now: Date = new Date()): string {
+  return `${formatDayLabel(iso, now)}, ${formatTime(iso)}`
 }
 
 export function formatPhone(noTelp: string): string {
@@ -75,8 +80,8 @@ export function formatPhone(noTelp: string): string {
   return `+62 ${local.slice(0, 3)}-${local.slice(3, 7)}-${local.slice(7)}`
 }
 
-export function displayName(lead: Pick<Lead, 'nama' | 'noTelp'>): string {
-  return lead.nama.trim() || formatPhone(lead.noTelp)
+export function displayName(lead: { nama: string | null; noTelp: string }): string {
+  return lead.nama?.trim() || formatPhone(lead.noTelp)
 }
 
 export function initials(name: string): string {
@@ -87,16 +92,17 @@ export function initials(name: string): string {
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase()
 }
 
-/** Returns an ISO string in Jakarta time for a given day offset from "now" and HH:mm. */
+/** (Mock v0) ISO waktu Jakarta untuk offset hari dari jam PALSU + HH:mm. */
 export function isoFromNow(dayOffset: number, time: string): string {
-  const [y, m, d] = dayKey(getNow()).split('-').map(Number)
+  const [y, m, d] = dayKey(getMockNow()).split('-').map(Number)
   const date = new Date(Date.UTC(y, m - 1, d + dayOffset))
   const [hh, mm] = time.split(':')
   return `${date.toISOString().slice(0, 10)}T${hh}:${mm}:00+07:00`
 }
 
+/** (Mock v0) "sekarang" versi jam palsu, tetap berjalan maju. */
 export function nowIso(): string {
-  return new Date(getNow().getTime() + clockOffset()).toISOString()
+  return new Date(getMockNow().getTime() + clockOffset()).toISOString()
 }
 
 let startedAt: number | null = null

@@ -1,59 +1,65 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { UserX } from 'lucide-react'
-import { EmptyState } from '@/components/crm/state-views'
-import { useCrm } from '@/lib/store'
-import { matchTemplates } from '@/lib/smart-reply'
+import { ErrorState, EmptyState } from '@/components/crm/state-views'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { ActivityLog } from './activity-log'
 import { ChatHeader } from './chat-header'
 import { Composer } from './composer'
 import { LeadDataPanel } from './lead-data-panel'
 import { MessageThread } from './message-thread'
-import { SmartReplyStrip } from './smart-reply-strip'
+import { useChat, useMarkRead } from './use-chat'
 
 type Tab = 'chat' | 'aktivitas'
 
+const SHELL = 'mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-background shadow-soft'
+
+// Sesi 5a: baca lead + pesan + aktivitas dari Supabase (RLS) + Realtime; buka chat → unread 0.
+// Smart Reply = 5b, Kirim balasan = 5c, Saran HOT & ubah kategori/tahap = 5d, edit Data Lead = 5e.
 export function ChatScreen({ leadId }: { leadId: string }) {
-  const { leads, messages, templates, activities, markRead } = useCrm()
-  const lead = leads.find((l) => l.id === leadId)
+  const { state, retry } = useChat(leadId)
   const [tab, setTab] = useState<Tab>('chat')
   const [draft, setDraft] = useState('')
-  const [draftTemplateId, setDraftTemplateId] = useState<string | undefined>()
 
-  const thread = useMemo(
-    () =>
-      messages
-        .filter((m) => m.leadId === leadId)
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-    [messages, leadId],
-  )
+  useMarkRead(leadId, state.status === 'ready' ? state.lead.unreadCount : undefined)
 
-  const pendingInbound = useMemo(() => {
-    const lastOut = thread.findLastIndex((m) => m.direction === 'out')
-    return thread
-      .slice(lastOut + 1)
-      .filter((m) => m.direction === 'in')
-      .map((m) => m.text)
-      .join(' ')
-  }, [thread])
+  if (state.status === 'loading') {
+    return (
+      <div className={SHELL} aria-busy="true" aria-label="Memuat chat">
+        <div className="flex items-center gap-3 border-b bg-card px-4 py-4">
+          <Skeleton className="size-10 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3 w-28" />
+          </div>
+        </div>
+        <div className="flex-1 space-y-3 bg-chat p-4">
+          <Skeleton className="h-14 w-3/4 rounded-2xl" />
+          <Skeleton className="ml-auto h-14 w-2/3 rounded-2xl" />
+          <Skeleton className="h-10 w-1/2 rounded-2xl" />
+        </div>
+      </div>
+    )
+  }
 
-  const matches = useMemo(() => matchTemplates(pendingInbound, templates), [pendingInbound, templates])
-  const leadActivities = activities.filter((a) => a.leadId === leadId)
+  if (state.status === 'error') {
+    return (
+      <div className={cn(SHELL, 'justify-center')}>
+        <ErrorState title="Chat gagal dimuat" onRetry={retry} />
+      </div>
+    )
+  }
 
-  useEffect(() => {
-    if (lead && lead.unreadCount > 0) markRead(lead.id)
-  }, [lead, markRead])
-
-  if (!lead) {
+  if (state.status === 'not_found') {
     return (
       <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col justify-center bg-background">
         <EmptyState
           icon={UserX}
           title="Calon jamaah tidak ditemukan"
-          description="Data ini mungkin sudah dihapus atau tautannya salah."
+          description="Tautannya salah atau data ini bukan milik akun Anda."
           action={
             <Link href="/" className="flex h-12 items-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground">
               Kembali ke Inbox
@@ -64,8 +70,10 @@ export function ChatScreen({ leadId }: { leadId: string }) {
     )
   }
 
+  const { lead, messages, activities } = state
+
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-background shadow-soft">
+    <div className={SHELL}>
       <ChatHeader lead={lead} />
 
       <div role="tablist" aria-label="Tampilan" className="grid grid-cols-2 border-b bg-card px-2">
@@ -82,7 +90,7 @@ export function ChatScreen({ leadId }: { leadId: string }) {
               tab === t ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            {t === 'chat' ? 'Chat' : `Aktivitas (${leadActivities.length})`}
+            {t === 'chat' ? 'Chat' : `Aktivitas (${activities.length})`}
             {tab === t && <span className="absolute inset-x-6 bottom-0 h-1 rounded-t-full bg-primary" aria-hidden />}
           </button>
         ))}
@@ -91,32 +99,16 @@ export function ChatScreen({ leadId }: { leadId: string }) {
       {tab === 'chat' ? (
         <div id="panel-chat" role="tabpanel" className="flex min-h-0 flex-1 flex-col">
           <LeadDataPanel lead={lead} />
-          <MessageThread messages={thread} />
-          <SmartReplyStrip
-            lead={lead}
-            matches={matches}
-            onPick={(text, templateId) => {
-              setDraft(text)
-              setDraftTemplateId(templateId)
-            }}
-          />
+          <MessageThread messages={messages} />
           <Composer
-            leadId={lead.id}
             value={draft}
-            templateId={draftTemplateId}
-            onChange={(v) => {
-              setDraft(v)
-              if (!v) setDraftTemplateId(undefined)
-            }}
-            onSent={() => {
-              setDraft('')
-              setDraftTemplateId(undefined)
-            }}
+            onChange={setDraft}
+            disabledReason="Kirim balasan belum aktif (dikerjakan di langkah 5c)."
           />
         </div>
       ) : (
         <div id="panel-aktivitas" role="tabpanel" className="min-h-0 flex-1 overflow-y-auto">
-          <ActivityLog activities={leadActivities} />
+          <ActivityLog activities={activities} />
         </div>
       )}
     </div>

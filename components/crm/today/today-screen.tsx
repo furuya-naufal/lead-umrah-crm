@@ -6,7 +6,7 @@ import { AlertTriangle, CalendarCheck, CalendarClock, Sunrise } from 'lucide-rea
 import type { LucideIcon } from 'lucide-react'
 import { AppTopBar } from '@/components/crm/app-top-bar'
 import { EmptyState } from '@/components/crm/state-views'
-import { dayDiffFromNow } from '@/lib/format'
+import { dayDiffFromNow, getMockNow } from '@/lib/format'
 import { useCrm } from '@/lib/store'
 import type { Lead } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -22,7 +22,7 @@ const GROUPS: { key: GroupKey; title: string; icon: LucideIcon; empty: string }[
 
 function groupOf(lead: Lead): GroupKey | null {
   if (!lead.followUpAt) return null
-  const diff = dayDiffFromNow(lead.followUpAt)
+  const diff = dayDiffFromNow(lead.followUpAt, getMockNow())
   if (diff < 0) return 'terlambat'
   if (diff === 0) return 'hari-ini'
   if (diff === 1) return 'besok'

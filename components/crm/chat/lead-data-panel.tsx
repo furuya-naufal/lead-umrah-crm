@@ -1,30 +1,19 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, ClipboardList, Pencil } from 'lucide-react'
-import { AutoTag, CategoryBadge } from '@/components/crm/badges'
+import { ChevronDown, ClipboardList } from 'lucide-react'
+import { AutoTag } from '@/components/crm/badges'
+import { buildLeadDataRows, type ChatLead } from '@/lib/chat'
 import { formatDate, formatPhone } from '@/lib/format'
-import type { Lead, LeadField } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { LeadEditSheet } from './lead-edit-sheet'
 
-export function LeadDataPanel({ lead }: { lead: Lead }) {
+// 5a: baca saja. Tombol "Ubah data lead" (PATCH /api/leads/:id, field_sources = manual) = Sesi 5e.
+export function LeadDataPanel({ lead }: { lead: ChatLead }) {
   const [open, setOpen] = useState(false)
-  const [editing, setEditing] = useState(false)
-
-  const rows: { label: string; value: React.ReactNode; field?: LeadField; empty: boolean }[] = [
-    { label: 'Nama', value: lead.nama, field: 'nama', empty: !lead.nama },
-    { label: 'No Telp', value: formatPhone(lead.noTelp), empty: false },
-    { label: 'Tanggal Masuk', value: formatDate(lead.tanggalMasuk), empty: false },
-    { label: 'Jenis Paket', value: lead.jenisPaket, field: 'jenisPaket', empty: !lead.jenisPaket },
-    { label: 'Jumlah Pax', value: lead.jumlahPax ? `${lead.jumlahPax} orang` : null, field: 'jumlahPax', empty: !lead.jumlahPax },
-    { label: 'Daerah', value: lead.daerah, field: 'daerah', empty: !lead.daerah },
-    { label: 'Klasifikasi Sumber', value: lead.sumber, empty: false },
-    { label: 'Kategori', value: <CategoryBadge kategori={lead.kategori} />, empty: false },
-    { label: 'Prioritas', value: lead.prioritas.join(', '), field: 'prioritas', empty: lead.prioritas.length === 0 },
-    { label: 'Keterangan', value: lead.keterangan, field: 'keterangan', empty: !lead.keterangan },
-  ]
-  const filled = rows.filter((r) => !r.empty).length
+  const rows = buildLeadDataRows(lead, formatDate).map((r) =>
+    r.label === 'No Telp' && r.value ? { ...r, value: formatPhone(r.value) } : r,
+  )
+  const filled = rows.filter((r) => r.value !== null).length
 
   return (
     <section className="border-b bg-card">
@@ -38,10 +27,10 @@ export function LeadDataPanel({ lead }: { lead: Lead }) {
         <ClipboardList className="size-5 text-primary" aria-hidden />
         <span className="font-semibold">Data Lead</span>
         <span className="text-sm text-muted-foreground">
-          {filled}/10 terisi
+          {filled}/{rows.length} terisi
         </span>
         <span className="ml-auto h-1.5 w-16 overflow-hidden rounded-full bg-muted" aria-hidden>
-          <span className="block h-full rounded-full bg-primary" style={{ width: `${filled * 10}%` }} />
+          <span className="block h-full rounded-full bg-primary" style={{ width: `${(filled / rows.length) * 100}%` }} />
         </span>
         <ChevronDown className={cn('size-5 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
@@ -53,24 +42,19 @@ export function LeadDataPanel({ lead }: { lead: Lead }) {
               <div key={r.label} className="flex items-start gap-3 px-3 py-2.5">
                 <dt className="w-32 shrink-0 text-sm text-muted-foreground">{r.label}</dt>
                 <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-sm font-medium">
-                  {r.empty ? <span className="font-normal text-muted-foreground italic">Belum diisi</span> : r.value}
-                  {r.field && !r.empty && lead.autoFields.includes(r.field) && <AutoTag />}
+                  {r.value === null ? <span className="font-normal text-muted-foreground italic">Belum diisi</span> : r.value}
+                  {r.auto && <AutoTag />}
                 </dd>
               </div>
             ))}
           </dl>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary font-semibold text-primary hover:bg-primary-soft"
-          >
-            <Pencil className="size-5" aria-hidden />
-            Ubah data lead
-          </button>
+          {lead.kategoriReason && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              <span className="font-semibold text-foreground">Alasan kategori:</span> {lead.kategoriReason}
+            </p>
+          )}
         </div>
       )}
-
-      <LeadEditSheet lead={lead} open={editing} onOpenChange={setEditing} />
     </section>
   )
 }

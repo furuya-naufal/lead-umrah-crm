@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Check, Clock, MessageCircle } from 'lucide-react'
 import { CategoryBadge, StageChip } from '@/components/crm/badges'
 import { LeadAvatar } from '@/components/crm/lead-avatar'
-import { displayName, formatDateTimeShort, formatTime } from '@/lib/format'
+import { displayName, formatDateTimeShort, formatTime, getMockNow } from '@/lib/format'
 import type { Lead } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -32,7 +32,7 @@ export function FollowUpCard({ lead, late, onDone }: { lead: Lead; late: boolean
             )}
           >
             <Clock className="size-4" aria-hidden />
-            <time dateTime={at}>{late ? `Terlambat · ${formatDateTimeShort(at)}` : formatTime(at)}</time>
+            <time dateTime={at}>{late ? `Terlambat · ${formatDateTimeShort(at, getMockNow())}` : formatTime(at)}</time>
           </p>
           <p className="mt-2 text-pretty leading-snug">{note}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">

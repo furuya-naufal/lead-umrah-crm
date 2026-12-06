@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { CalendarCheck, Columns3, Ellipsis, MessageCircle, Table2 } from 'lucide-react'
 import { useCrm } from '@/lib/store'
-import { dayDiffFromNow } from '@/lib/format'
+import { dayDiffFromNow, getMockNow } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const TABS = [
@@ -19,7 +19,7 @@ export function BottomNav() {
   const pathname = usePathname()
   const { leads } = useCrm()
   const unreadChats = leads.filter((l) => l.unreadCount > 0).length
-  const dueToday = leads.filter((l) => l.followUpAt && dayDiffFromNow(l.followUpAt) <= 0).length
+  const dueToday = leads.filter((l) => l.followUpAt && dayDiffFromNow(l.followUpAt, getMockNow()) <= 0).length
 
   const badges: Record<string, number> = { '/': unreadChats, '/hari-ini': dueToday }
 

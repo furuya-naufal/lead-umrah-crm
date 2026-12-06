@@ -9,7 +9,7 @@ import {
   messages as initialMessages,
 } from './mock-data'
 import { applyExtraction, computeCategory, extractFields, type ExtractedFields } from './categorize'
-import { formatDateTimeShort, nowIso } from './format'
+import { formatDateTimeShort, getMockNow, nowIso } from './format'
 import { matchTemplates, type TemplateMatch } from './smart-reply'
 import type {
   Activity,
@@ -203,7 +203,7 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
         ),
         activities: [
           ...s.activities,
-          log(leadId, 'follow_up', `Follow-up dijadwalkan ${formatDateTimeShort(iso)}${note ? ` · ${note}` : ''}`),
+          log(leadId, 'follow_up', `Follow-up dijadwalkan ${formatDateTimeShort(iso, getMockNow())}${note ? ` · ${note}` : ''}`),
         ],
       }))
     },
