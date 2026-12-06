@@ -10,7 +10,7 @@
 | 4 | Daftar API endpoint | ✅ Draft (2 Des 2026) |
 | 5 | Rule engine COLD/WARM/HOT + keyword matcher Smart Reply | ✅ Final (2 Des 2026) |
 | 6 | CLAUDE.md baru untuk repo Web App | ✅ Ada di repo (2 Des 2026) |
-| 7 | Revisi implementasi (Sesi 1–3) | ✅ 4–6 Des 2026 — **bagian 7 menang jika bertentangan dengan bagian 1–5** |
+| 7 | Revisi implementasi (Sesi 1–4) | ✅ 4–6 Des 2026 — **bagian 7 menang jika bertentangan dengan bagian 1–5** |
 
 ---
 
@@ -508,3 +508,12 @@ Keputusan yang muncul saat Sesi 1–3 dikerjakan di Claude Code dan disetujui us
 - Eval pertama (detail di `eval/results/2026-12-06-eval1.txt`): V1 F1 65,1% · Hit@3 53,8% — V2 P 89,7% · R 65,0% · F1 75,4% · Hit@3 67,5% · FP none 1/20. Ekstraksi: pax 97% · paket 100% · prioritas 67% · request khusus 99%.
 - `pnpm eval` memakai Vitest (config terpisah), tanpa dependency baru. **Sesi 12 `pnpm eval:llm` WAJIB (RQ3, keputusan 5 Des).**
 
+### 7e. Pesan masuk & Inbox (Sesi 4, 6 Des)
+- `processInbound()` di `lib/inbound/processInbound.ts`; logika murni di `lib/inbound/planInbound.ts` (extractFields → mergeFields → classifyLead) + `lib/waba/payload.ts` (`normalizePhone` 08xx/+62 → 62xx, `buildSimulatedPayload` format Meta persis, `parseInboundPayload`). Akses DB lewat interface `InboundStore` (bisa dites tanpa DB). `lib/supabase/admin.ts` (service role, `server-only`).
+- `POST /api/simulator/inbound` wajib login; body divalidasi Zod `{no_telp, nama?, teks, tipe: text|audio|image}`; `phone_number_id` diambil dari `wa_accounts` milik user login (RLS) → tidak bisa menyuntik pesan ke akun lain; tanpa `wa_accounts` → 422.
+- **Anti-duplikat mengandalkan constraint UNIQUE di DB**: `messages.wa_message_id` (23505 → duplikat, berhenti tanpa update lead) dan `leads (user_id, no_telp)` (23505 → ambil lead yang ada). Pre-check hanya penghemat kerja.
+- Pesan disimpan dengan `created_at` = waktu dari payload Meta; `messages.raw` = potongan `value` Meta untuk pesan itu; jenis VN/gambar dibaca dari `raw`.
+- Keyword request khusus diambil **hanya dari aturan HOT yang aktif** (aturan dimatikan → kolom tidak terisi otomatis, tidak ada saran HOT). Nama profil WA hanya mengisi nama yang kosong & bukan manual. VN/gambar (walau ada caption) tidak diproses rule engine.
+- `WabaClient`: `MockWabaClient` (default). `WABA_MODE=live` → error jelas (CloudApiClient = Should, belum dibuat).
+- Inbox membaca Supabase via RLS (lead + 1 pesan terakhir); **Realtime hanya pemicu query ulang**. Badge **Saran HOT** bergaris putus-putus (beda dari HOT sungguhan). Ringkasan "X lead bisa masuk HOT" dipindah ke Sesi 5 (bersama banner Saran HOT).
+- **Keterbatasan (terbukti):** tanpa transaksi, 2 pesan dari nomor sama di detik yang sama → `unread_count` bisa kurang 1; lead & pesan tetap tidak dobel. Realtime dites user di browser (6 Des): baris baru muncul tanpa refresh.
