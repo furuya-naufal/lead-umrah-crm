@@ -110,6 +110,8 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
   - [x] 3a. `lib/core/normalize.ts` (NFKC, buang emoji/tanda baca, token, suffix stripping on/off, `containsPhrase`) + `lib/core/extractFields.ts` (pax, paket, prioritas, request khusus) + 58 unit test (6 Des 2026)
   - [x] 3b. `lib/core/mergeFields.ts` (aturan 3: manual tidak ditimpa, union prioritas, `newRequestKhusus`) + `lib/core/classifyLead.ts` (5 langkah 5d, aturan 2: tidak pernah otomatis HOT) + 40 unit test (6 Des 2026)
   - [ ] 3c. `matchTemplates` + `fillTemplate` + metrik + cek SHA-256 + `pnpm eval`
+    - [x] 3c-1. `lib/core/matchTemplates.ts` (`matchTemplates` dengan opsi `stripSuffix` on/off, `fillTemplate`) + 21 unit test — di-commit **sebelum** eval pertama (6 Des 2026)
+    - [ ] 3c-2. metrik + cek SHA-256 + `pnpm eval` (eval pertama)
 - [ ] 4. Pesan masuk + Inbox realtime
 - [ ] 5. Chat
 - [ ] 6. Hari Ini
@@ -148,5 +150,7 @@ Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke 
 - Pesan yang menyebut **dua Jumlah Pax berbeda** (mis. "2 org dewasa dan 1 org anak") **→ Jumlah Pax dibiarkan kosong** (agen yang isi). Angka sama yang disebut dua kali tetap terbaca.
 - `mergeFields`: teks **Request khusus manual tidak diubah**, tetapi keyword HOT baru di pesan tetap dilaporkan (`newRequestKhusus`) → status Abaikan di-reset dan saran HOT bisa muncul lagi. Kolom terisi **tanpa catatan sumber** dianggap bukan `auto` (tidak ditimpa).
 - `classifyLead`: aturan kelengkapan nonaktif → kategori tidak diubah otomatis; aturan request khusus (HOT) nonaktif → tidak ada saran HOT.
+- `matchTemplates`: keyword yang sama (berulang di pesan, atau sama setelah normalisasi) **dihitung sekali per template**; skor & `usage_count` sama → **urutan asli template**; `fillTemplate` hanya mengisi `{nama}` & `{paket}` (placeholder lain dibiarkan).
+- **Aturan setelah eval pertama (user):** berapa pun hasilnya, **JANGAN ubah `matchTemplates`, keyword template, atau dataset** supaya angka naik. Pesan yang meleset dilaporkan sebagai **temuan** (contoh pesan + penyebab), tidak diperbaiki.
 - **Keterbatasan:** lead yang menjadi WARM karena keyword WARM buatan agen bisa **kembali COLD** bila pesan berikutnya tidak memuat keyword itu dan data belum lengkap (langkah 3 hanya mengecek pesan terbaru). Dampak kecil karena daftar keyword WARM default kosong.
 - Prioritas Jadwal hanya mengenali **nama bulan lengkap** (januari–desember). **Keterbatasan:** singkatan bulan ("mar", "des") tidak dikenali.
