@@ -108,7 +108,7 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
   - [x] 2b. `lib/auth/routes.ts` (`getRouteAccess`, `safeNextPath` tolak URL luar, `//`, backslash, karakter kontrol) + 29 unit test; `proxy.ts` (segarkan sesi via `getClaims()`, halaman → `/login?next=`, `/api/*` → 401, file statis/ikon/`manifest.webmanifest` dikecualikan); halaman `/login`; tombol Keluar sementara di Lainnya. Tes curl + tes browser user (390px) lulus (6 Des 2026)
 - [ ] 3. Logika inti + test (dipecah 3a–3c)
   - [x] 3a. `lib/core/normalize.ts` (NFKC, buang emoji/tanda baca, token, suffix stripping on/off, `containsPhrase`) + `lib/core/extractFields.ts` (pax, paket, prioritas, request khusus) + 58 unit test (6 Des 2026)
-  - [ ] 3b. `mergeFields` + `classifyLead`
+  - [x] 3b. `lib/core/mergeFields.ts` (aturan 3: manual tidak ditimpa, union prioritas, `newRequestKhusus`) + `lib/core/classifyLead.ts` (5 langkah 5d, aturan 2: tidak pernah otomatis HOT) + 40 unit test (6 Des 2026)
   - [ ] 3c. `matchTemplates` + `fillTemplate` + metrik + cek SHA-256 + `pnpm eval`
 - [ ] 4. Pesan masuk + Inbox realtime
 - [ ] 5. Chat
@@ -146,4 +146,7 @@ Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke 
 - `classifyLead` mendapat input opsional **`messageText`** (untuk aturan keyword WARM buatan agen).
 - Pesan yang cocok dengan **2+ Jenis Paket → Jenis Paket dibiarkan kosong** (agen yang isi).
 - Pesan yang menyebut **dua Jumlah Pax berbeda** (mis. "2 org dewasa dan 1 org anak") **→ Jumlah Pax dibiarkan kosong** (agen yang isi). Angka sama yang disebut dua kali tetap terbaca.
+- `mergeFields`: teks **Request khusus manual tidak diubah**, tetapi keyword HOT baru di pesan tetap dilaporkan (`newRequestKhusus`) → status Abaikan di-reset dan saran HOT bisa muncul lagi. Kolom terisi **tanpa catatan sumber** dianggap bukan `auto` (tidak ditimpa).
+- `classifyLead`: aturan kelengkapan nonaktif → kategori tidak diubah otomatis; aturan request khusus (HOT) nonaktif → tidak ada saran HOT.
+- **Keterbatasan:** lead yang menjadi WARM karena keyword WARM buatan agen bisa **kembali COLD** bila pesan berikutnya tidak memuat keyword itu dan data belum lengkap (langkah 3 hanya mengecek pesan terbaru). Dampak kecil karena daftar keyword WARM default kosong.
 - Prioritas Jadwal hanya mengenali **nama bulan lengkap** (januari–desember). **Keterbatasan:** singkatan bulan ("mar", "des") tidak dikenali.
