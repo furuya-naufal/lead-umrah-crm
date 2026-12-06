@@ -275,8 +275,16 @@ export function describeActivity(row: ActivityRow): ChatActivity {
       const how = auto ? "terisi otomatis" : cleared ? "dikosongkan agen" : "diubah agen"
       return { ...base, icon: "data", description: `${label} ${how}${value ? `: ${value}` : ""}` }
     }
-    case "followup_done":
+    case "followup_done": {
+      // Sesi 6: payload.action = done | skipped | created. Seed lama tanpa action = selesai.
+      const action = str(p.action)
+      if (action === "skipped") return { ...base, icon: "followup", description: "Follow-up dilewati" }
+      if (action === "created") {
+        const note = str(p.note)
+        return { ...base, icon: "followup", description: `Follow-up dijadwalkan${note ? `: ${note}` : ""}` }
+      }
       return { ...base, icon: "followup", description: "Follow-up selesai" }
+    }
     default:
       return { ...base, icon: "data", description: "Aktivitas" }
   }

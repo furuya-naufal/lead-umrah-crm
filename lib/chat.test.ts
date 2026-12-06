@@ -169,6 +169,14 @@ describe("describeActivity", () => {
       .toBe("Kategori WARM → HOT (oleh agen)")
     expect(describeActivity(act("stage_changed", { dari: "Baru", ke: "Dihubungi" })).description).toBe("Tahap Baru → Dihubungi")
   })
+  it("follow-up: selesai (termasuk seed lama tanpa action), dilewati, dijadwalkan (Sesi 6)", () => {
+    expect(describeActivity(act("followup_done", {})).description).toBe("Follow-up selesai")
+    expect(describeActivity(act("followup_done", { action: "done", by: "agen" })).description).toBe("Follow-up selesai")
+    expect(describeActivity(act("followup_done", { action: "skipped", by: "agen" })).description).toBe("Follow-up dilewati")
+    expect(describeActivity(act("followup_done", { action: "created", note: "Kirim brosur" })).description)
+      .toBe("Follow-up dijadwalkan: Kirim brosur")
+    expect(describeActivity(act("followup_done", { action: "created", note: null })).description).toBe("Follow-up dijadwalkan")
+  })
   it("keputusan saran HOT oleh agen (5d)", () => {
     expect(describeActivity(act("category_changed", { from: "WARM", to: "HOT", by: "agen", reason: "Ada request khusus: '1 kamar'", action: "saran_accepted" })).description)
       .toBe("Kategori WARM → HOT (saran HOT diterima agen) · Ada request khusus: '1 kamar'")

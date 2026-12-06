@@ -122,7 +122,11 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
   - [x] 5c. `lib/messages/planSend.ts` (`isWithinReplyWindow` ≤ 24 jam dari `last_inbound_at`, kosong = di luar; `planSend`; `buildSendActivities`; `waMeLink`) + 11 unit test; `lib/messages/sendMessage.ts` lewat interface `SendStore` + 12 unit test (lead simulasi tidak pernah menyentuh WabaClient, 422 di luar 24 jam tanpa menulis apa pun, Baru → Dihubungi bersyarat, `usage_count + 1`, log); `lib/messages/supabaseSendStore.ts` (sesi login + RLS, **bukan** service role); `POST /api/messages/send` (Zod). UI: tombol Kirim aktif, "Mengirim…", pesan error; lewat 24 jam → pemberitahuan + **Buka di WhatsApp** (wa.me + teks draf), status jendela diperbarui tiap menit & ikut jawaban 422 server. Query diuji ke PostgREST asli; tanpa login → 401 (6 Des 2026)
   - [x] 5d. `lib/leads/planLeadChange.ts` (`planCategoryChange` manual/accept/dismiss, `planStageChange`, `hasPendingHotSuggestion`, patch + guard update bersyarat + log) + 11 unit test; `PATCH /api/leads/:id/category` & `PATCH /api/leads/:id/stage` (Zod, sesi login + RLS, update bersyarat → 409 jika lead berubah duluan, log `activities`); banner **Saran HOT** di Chat (Jadikan HOT / Abaikan); tombol kategori (alasan wajib) & tahap di header aktif; ringkasan **"X lead bisa masuk HOT"** di Inbox (tap → hanya lead Saran HOT) + `countSaranHot`; `describeActivity` membaca `action` saran; Inbox `saranHot` ikut cek `kategori_saran_dismissed`; `StageSheet` & `CategoryOverrideSheet` jadi komponen tampilan (Pipeline mock tetap jalan). Query diuji ke PostgREST asli; tanpa login → 401 (6 Des 2026)
   - [x] 5e. **Edit panel Data Lead (WAJIB).** `lib/leads/planLeadEdit.ts` (kolom yang berubah → `field_sources = manual`, dikosongkan = manual kosong, hitung ulang kategori via `classifyLead` tanpa reset Abaikan, log `field_updated` + nama paket) + 14 unit test; `lib/leads/leadForm.ts` (`formToEdits`: hanya kolom yang diubah agen) + 6 test; `lib/leads/classificationPatch.ts` dipakai bersama `planInbound`; `PATCH /api/leads/:id` (Zod, sesi login + RLS, paket harus milik agen, update bersyarat `updated_at` → 409); sheet "Ubah data lead" memakai data asli (dropdown `packages`, Sumber, Prioritas, Request khusus, Keterangan, badge otomatis). **Revisi desain 5c:** `mergeFields` tidak menambah Prioritas jika sumbernya manual (+4 test, +1 test `planInbound`); `pnpm eval` dibandingkan baris demi baris sebelum/sesudah → **identik**. Perbaikan: alasan keputusan agen di `kategori_reason` tidak lagi ditimpa pesan masuk; sheet edit & kategori di-reset setiap kali dibuka. Query diuji ke PostgREST asli; tanpa login → 401 (6 Des 2026)
-- [ ] 6. Hari Ini
+- [ ] 6. Hari Ini (dipecah 6a–6d)
+  - [x] 6a. `lib/followups/jakarta.ts` (batas hari WIB, `groupFollowUps` Terlambat/Hari Ini/Besok, `countDue` badge, `jakartaToIso`, `presetDueAt`) + `lib/followups/planFollowUp.ts` (`planFollowUpStatus` Selesai/Lewati, `planFollowUpCreate` manual, guard `status = pending`, log `followup_done` + `payload.action`) + 33 unit test; `describeActivity` membaca `action` (done/skipped/created) + 1 test (6 Des 2026)
+  - [ ] 6b. Route Handler `PATCH /api/follow-ups/:id` & `POST /api/leads/:id/follow-ups`
+  - [ ] 6c. Layar Hari Ini baca Supabase + badge bottom nav
+  - [ ] 6d. Tambah follow-up manual (dari Hari Ini & header Chat)
 - [ ] 7. Pipeline
 - [ ] 8. Rekap
 - [ ] 9. Lainnya
@@ -216,3 +220,16 @@ Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke 
 - **Keputusan:** setelah POST/PATCH dari Chat berhasil (kirim, edit data lead, ubah kategori/tahap, Jadikan HOT/Abaikan), layar **langsung memanggil `reload()` dan menunggunya**. Realtime tetap dipakai, tapi hanya sebagai cadangan (terutama pesan masuk dari calon jamaah).
 - Tombol Kirim / Simpan / pilihan sheet / banner **terkunci sampai respons + muat ulang selesai**, memakai `lib/inFlightGuard.ts` (kunci sinkron, tap kedua diabaikan; + 4 unit test). Kartu Saran Balasan disembunyikan selama mengirim.
 - Pesan dobel dari tes dibiarkan di DB (data dummy, hilang saat Reset data demo).
+
+**6 Des 2026 (Sesi 6 Hari Ini — rencana disetujui user):**
+- Sesi 6 dipecah **6a–6d** (logika murni → route → layar + badge → tambah manual). Jam asli, bukan `getMockNow()`; setelah aksi berhasil layar langsung `reload()` + tombol terkunci (`inFlightGuard`); Realtime hanya cadangan.
+- **Grup Hari Ini = Terlambat / Hari Ini / Besok** (sesuai desain #12). Query: `status = pending` dan `due_at` < awal lusa WIB (= sampai akhir hari besok). **Badge bottom nav hanya Terlambat + Hari Ini** (tanpa Besok).
+- **Terlambat = jatuh tempo di hari sebelum hari ini (tanggal WIB), bukan soal jam.** Follow-up hari ini jam 09:00 yang dilihat jam 14:00 tetap "Hari Ini".
+- Zona waktu tetap **Asia/Jakarta (UTC+7, tanpa DST)**. **Keterbatasan:** `profiles.timezone` belum dibaca; jam default pilihan cepat = 09:00 (belum membaca `profiles.followup_time`).
+- Log `activities`: enum **tidak diubah** (tanpa migration). Selesai / Lewati / Tambah manual dicatat sebagai `followup_done` dengan `payload.action` = `done` / `skipped` / `created` (seed lama tanpa `action` dibaca "selesai").
+- Selesai → `done` + `completed_at`; Lewati → `skipped` (tanpa `completed_at`). Update bersyarat `status = pending` → **409** jika sudah berubah (mis. dibatalkan trigger).
+- Tombol **Batalkan (undo)** di mock **dibuang**: Selesai dan Lewati final (tidak ada endpoint pembalik di desain).
+- Follow-up manual: tanggal lampau **ditolak** (toleransi 1 menit), maks 365 hari ke depan, catatan ≤ 200 huruf; lead **Closing/Batal ditolak** (trigger DB hanya membatalkan saat tahap berubah, bukan menjaga yang baru ditambah).
+- **Tidak ada edit/hapus follow-up.** Header Chat: follow-up pending terdekat + "Tambah follow-up" + Selesai/Lewati untuk yang terdekat.
+- `GET /api/follow-ups/today` (#12) **tidak dibuat**: READ langsung `supabase-js` + RLS (aturan 7).
+
