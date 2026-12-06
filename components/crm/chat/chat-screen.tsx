@@ -11,20 +11,27 @@ import { ChatHeader } from './chat-header'
 import { Composer } from './composer'
 import { LeadDataPanel } from './lead-data-panel'
 import { MessageThread } from './message-thread'
+import { SmartReplyStrip } from './smart-reply-strip'
 import { useChat, useMarkRead } from './use-chat'
+import { useSuggestions } from './use-suggestions'
 
 type Tab = 'chat' | 'aktivitas'
 
 const SHELL = 'mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-background shadow-soft'
 
 // Sesi 5a: baca lead + pesan + aktivitas dari Supabase (RLS) + Realtime; buka chat → unread 0.
-// Smart Reply = 5b, Kirim balasan = 5c, Saran HOT & ubah kategori/tahap = 5d, edit Data Lead = 5e.
+// Sesi 5b: Saran Balasan (maks 3) untuk pesan terakhir; tap → isi kotak ketik (tidak terkirim).
+// Kirim balasan = 5c, Saran HOT & ubah kategori/tahap = 5d, edit Data Lead = 5e.
 export function ChatScreen({ leadId }: { leadId: string }) {
   const { state, retry } = useChat(leadId)
   const [tab, setTab] = useState<Tab>('chat')
   const [draft, setDraft] = useState('')
+  /** Template asal teks di kotak ketik (untuk usage_count saat Kirim, 5c). */
+  const [draftTemplateId, setDraftTemplateId] = useState<string | undefined>()
 
-  useMarkRead(leadId, state.status === 'ready' ? state.lead.unreadCount : undefined)
+  const ready = state.status === 'ready' ? state : null
+  useMarkRead(leadId, ready?.lead.unreadCount)
+  const suggestions = useSuggestions(leadId, ready?.messages.at(-1)?.id ?? null)
 
   if (state.status === 'loading') {
     return (
@@ -100,9 +107,21 @@ export function ChatScreen({ leadId }: { leadId: string }) {
         <div id="panel-chat" role="tabpanel" className="flex min-h-0 flex-1 flex-col">
           <LeadDataPanel lead={lead} />
           <MessageThread messages={messages} />
+          <SmartReplyStrip
+            suggestions={suggestions}
+            vars={{ nama: lead.nama, paket: lead.paket }}
+            onPick={(text, templateId) => {
+              setDraft(text)
+              setDraftTemplateId(templateId)
+            }}
+          />
           <Composer
             value={draft}
-            onChange={setDraft}
+            templateId={draftTemplateId}
+            onChange={(v) => {
+              setDraft(v)
+              if (!v) setDraftTemplateId(undefined)
+            }}
             disabledReason="Kirim balasan belum aktif (dikerjakan di langkah 5c)."
           />
         </div>

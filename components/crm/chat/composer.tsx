@@ -12,7 +12,7 @@ export function Composer({
 }: {
   value: string
   templateId?: string
-  /** Diisi → kotak ketik & tombol Kirim nonaktif, alasannya ditampilkan. */
+  /** Diisi → tombol Kirim nonaktif (kotak ketik tetap bisa diedit), alasannya ditampilkan. */
   disabledReason?: string
   onChange: (value: string) => void
   /** Hanya dipanggil saat agen menekan Kirim (aturan 1). */
@@ -70,9 +70,8 @@ export function Composer({
           rows={1}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
           placeholder="Tulis balasan..."
-          className="min-h-12 flex-1 resize-none rounded-2xl border border-input bg-background px-4 py-3 text-base leading-snug outline-none focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-60"
+          className="min-h-12 flex-1 resize-none rounded-2xl border border-input bg-background px-4 py-3 text-base leading-snug outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
         />
         <button
           type="submit"

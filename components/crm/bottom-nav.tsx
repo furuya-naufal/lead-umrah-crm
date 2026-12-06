@@ -6,6 +6,7 @@ import { CalendarCheck, Columns3, Ellipsis, MessageCircle, Table2 } from 'lucide
 import { useCrm } from '@/lib/store'
 import { dayDiffFromNow, getMockNow } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useUnreadChats } from './use-unread-chats'
 
 const TABS = [
   { href: '/', label: 'Inbox', icon: MessageCircle, match: (p: string) => p === '/' },
@@ -18,7 +19,8 @@ const TABS = [
 export function BottomNav() {
   const pathname = usePathname()
   const { leads } = useCrm()
-  const unreadChats = leads.filter((l) => l.unreadCount > 0).length
+  // Inbox: data Supabase (Sesi 5b). Hari Ini: masih mock sampai Sesi 6.
+  const unreadChats = useUnreadChats()
   const dueToday = leads.filter((l) => l.followUpAt && dayDiffFromNow(l.followUpAt, getMockNow()) <= 0).length
 
   const badges: Record<string, number> = { '/': unreadChats, '/hari-ini': dueToday }
