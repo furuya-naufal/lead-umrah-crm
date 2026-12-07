@@ -25,3 +25,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+# log ekspor sesi SUS (Sesi 9f) — hanya lokal
+/demo-logs/
