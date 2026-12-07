@@ -1,6 +1,7 @@
-import { Table2 } from 'lucide-react'
-import { ComingSoon } from '@/components/crm/coming-soon'
+import { RekapScreen } from '@/components/crm/rekap/rekap-screen'
+
+export const metadata = { title: 'Rekap · Umrah Lead CRM' }
 
 export default function RekapPage() {
-  return <ComingSoon title="Rekap" icon={Table2} description="Tabel rekap lengkap dengan filter dan Export CSV akan tampil di sini." />
+  return <RekapScreen />
 }
