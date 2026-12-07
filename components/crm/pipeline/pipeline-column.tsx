@@ -1,7 +1,8 @@
 'use client'
 
 import { useDroppable } from '@dnd-kit/core'
-import type { Lead, Tahap } from '@/lib/types'
+import type { PipelineCard as Card } from '@/lib/pipeline'
+import type { Tahap } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { PipelineCard } from './pipeline-card'
 
@@ -10,11 +11,14 @@ export function PipelineColumn({
   hint,
   leads,
   onMove,
+  busyId,
 }: {
   tahap: Tahap
   hint: string
-  leads: Lead[]
-  onMove: (lead: Lead) => void
+  leads: Card[]
+  onMove: (lead: Card) => void
+  /** id kartu yang sedang disimpan (null = tidak ada aksi berjalan). */
+  busyId: string | null
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: tahap })
   const muted = tahap === 'Batal'
@@ -50,7 +54,7 @@ export function PipelineColumn({
       ) : (
         <ul className="flex flex-col gap-3">
           {leads.map((lead) => (
-            <PipelineCard key={lead.id} lead={lead} onMove={() => onMove(lead)} />
+            <PipelineCard key={lead.id} lead={lead} onMove={() => onMove(lead)} locked={busyId !== null} saving={busyId === lead.id} />
           ))}
         </ul>
       )}
