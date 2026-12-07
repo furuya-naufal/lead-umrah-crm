@@ -1,12 +1,14 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Search, SlidersHorizontal, Table2, X } from 'lucide-react'
+import { Download, Search, SlidersHorizontal, Table2, X } from 'lucide-react'
 import { AppTopBar } from '@/components/crm/app-top-bar'
 import { EmptyState, ErrorState } from '@/components/crm/state-views'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { activeFilterCount, EMPTY_FILTER, filterRekap, type RekapFilter } from '@/lib/rekap'
+import { buildCsv, csvFilename } from '@/lib/rekapCsv'
+import { downloadCsv } from './download-csv'
 import { RekapFilterSheet } from './rekap-filter-sheet'
 import { RekapTable } from './rekap-table'
 import { useRekap } from './use-rekap'
@@ -22,6 +24,13 @@ export function RekapScreen() {
   // Pencarian punya kotaknya sendiri; angka di tombol Filter hanya untuk filter di dalam sheet.
   const sheetActive = active - (filter.q.trim() ? 1 : 0)
   const clear = () => setFilter(EMPTY_FILTER)
+  // Pesan "diunduh" hanya berlaku untuk filter yang sama (objek filter berganti tiap ada perubahan).
+  const [exportedFor, setExportedFor] = useState<RekapFilter | null>(null)
+  // Opsi A: CSV dari baris HASIL FILTER yang sedang tampil (persis sama dengan layar), dibuat di browser.
+  const exportCsv = () => {
+    downloadCsv(csvFilename(), buildCsv(visible))
+    setExportedFor(filter)
+  }
 
   return (
     <>
@@ -74,6 +83,15 @@ export function RekapScreen() {
 
         {ready && ready.rows.length > 0 && (
           <>
+            <div className="flex items-center gap-3 px-4 pt-3">
+              <Button size="xl" variant="outline" onClick={exportCsv} disabled={visible.length === 0}>
+                <Download aria-hidden />
+                Export CSV
+              </Button>
+              <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+                {exportedFor === filter ? `${visible.length} baris diunduh` : `${visible.length} baris sesuai filter`}
+              </p>
+            </div>
             <p className="px-4 py-2 text-sm text-muted-foreground">
               Geser tabel ke samping untuk semua kolom. Titik <span aria-hidden className="inline-block size-1.5 rounded-full bg-primary align-middle" />{' '}
               hijau = diisi otomatis oleh sistem. Ketuk baris untuk membuka chat.

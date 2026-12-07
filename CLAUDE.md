@@ -132,12 +132,12 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
   - [x] 7b. `components/crm/pipeline/use-pipeline.ts` (1 query `leads` + `packages(nama)` lewat RLS, `reload()`, Realtime `leads` cadangan, muat ulang saat tab aktif). Query diuji ke PostgREST asli: tanpa login 0 baris, 11 lead demo (7 Des 2026)
   - [x] 7c. Layar Pipeline baca Supabase; kartu nama/kategori/Saran HOT/paket/pax; pindah lewat Pindah (`StageSheet`) atau Seret → `PATCH /api/leads/:id/stage` (route Sesi 5d, tanpa route baru); **tunggu server** lalu `await reload()`; semua kartu terkunci selama satu aksi (`inFlightGuard`), kartu yang disimpan redup + "Menyimpan…"; gagal (409/422/jaringan) → kartu tetap di kolom lama + pesan server (banner / dalam sheet) + papan dimuat ulang; kartu Corong penjualan dipertahankan (hitung dari lead yang dimuat); skeleton, error, empty state; `useCrm` lepas dari Pipeline. Tes browser HP oleh user lulus (7 Des 2026)
   - [x] 7d. Dokumen: Progress ini + bagian 7h di `docs/system-design.md` (7 Des 2026)
-- [ ] 8. Rekap (dipecah 8a–8e)
+- [x] 8. Rekap (dipecah 8a–8e, selesai 7 Des 2026)
   - [x] 8a. `lib/rekap.ts` (`toRekapRow` 11 kolom + badge otomatis dari `field_sources`, `buildRekap` terbaru di atas, `filterRekap` Kategori/Tahap/Paket/Sumber/rentang Tanggal Masuk hari WIB/cari nama-nomor, `isRangeInvalid`, `activeFilterCount`) + 20 unit test; pencarian nama/nomor dipakai bersama lewat `matchesNameOrPhone` (`leadPicker.ts`) (7 Des 2026)
   - [x] 8b. `components/crm/rekap/use-rekap.ts` (leads + `packages(nama)` dan daftar `packages` lewat RLS, `reload()`, Realtime cadangan) + `buildPackageOptions` + 1 test. Query diuji ke PostgREST asli: tanpa login 0 baris, 11 lead demo (7 Des 2026)
   - [x] 8c. Layar Rekap: tabel 11 kolom geser horizontal, kolom Nama sticky, tap baris → Chat, titik hijau "otomatis" + legenda, kotak cari + sheet Filter (hasil langsung berubah, "Lihat N hasil", Hapus filter), hitungan "N dari M", skeleton/error/empty (7 Des 2026)
   - [x] 8d. Dokumen: Progress ini + bagian 7i di `docs/system-design.md` (7 Des 2026)
-  - [ ] 8e. Export CSV (Opsi A)
+  - [x] 8e. Export CSV (Opsi A): `lib/rekapCsv.ts` (`buildCsv` 11 kolom + No dihitung ulang, BOM UTF-8, CRLF, `phoneCell` ="628…" agar Excel tidak jadi angka ilmiah, `neutralizeFormula` awalan ' untuk = + - @ tab CR, `escapeCsv` RFC 4180, tanggal WIB `YYYY-MM-DD`, `csvFilename`) + 22 unit test; tombol **Export CSV** di Rekap (baris hasil filter, dibuat di browser, `download-csv.ts`); tanpa route baru (7 Des 2026)
 - [ ] 9. Lainnya
 - [ ] 10. PWA & polish
 - [ ] 11. Evaluasi
