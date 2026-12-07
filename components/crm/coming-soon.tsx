@@ -3,10 +3,10 @@ import type { LucideIcon } from 'lucide-react'
 import { AppTopBar } from '@/components/crm/app-top-bar'
 import { EmptyState } from '@/components/crm/state-views'
 
-export function ComingSoon({ title, icon, description }: { title: string; icon: LucideIcon; description: string }) {
+export function ComingSoon({ title, icon, description, backHref }: { title: string; icon: LucideIcon; description: string; backHref?: string }) {
   return (
     <>
-      <AppTopBar title={title} />
+      <AppTopBar title={title} backHref={backHref} showSearch={!backHref} />
       <main className="flex-1">
         <EmptyState
           icon={icon}

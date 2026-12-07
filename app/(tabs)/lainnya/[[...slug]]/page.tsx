@@ -1,19 +1,24 @@
+import { notFound } from 'next/navigation'
 import { Ellipsis } from 'lucide-react'
 import { ComingSoon } from '@/components/crm/coming-soon'
-import { LogoutButton } from '@/components/crm/logout-button'
+import { LainnyaScreen } from '@/components/crm/lainnya/lainnya-screen'
+import { findMenuItem } from '@/components/crm/lainnya/menu'
 
-export default function LainnyaPage() {
+export const metadata = { title: 'Lainnya · Umrah Lead CRM' }
+
+export default async function LainnyaPage({ params }: { params: Promise<{ slug?: string[] }> }) {
+  const { slug } = await params
+  if (!slug || slug.length === 0) return <LainnyaScreen />
+
+  // Sub-halaman dibangun bertahap (9b–9i); sementara tampil "Segera hadir".
+  const item = slug.length === 1 ? findMenuItem(slug[0]) : undefined
+  if (!item) notFound()
   return (
-    <>
-      <ComingSoon
-        title="Lainnya"
-        icon={Ellipsis}
-        description="Template Smart Reply, Aturan Kategori, dan Simulator (Mode Demo) akan tampil di sini."
-      />
-      {/* Sementara (Sesi 2): tombol Keluar. Halaman Lainnya lengkap dibangun di Sesi 9. */}
-      <div className="px-4 pb-6">
-        <LogoutButton />
-      </div>
-    </>
+    <ComingSoon
+      title={item.title}
+      icon={item.icon ?? Ellipsis}
+      description="Halaman ini sedang dibangun."
+      backHref="/lainnya"
+    />
   )
 }
