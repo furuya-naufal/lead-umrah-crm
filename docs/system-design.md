@@ -537,3 +537,11 @@ Keputusan yang muncul saat Sesi 1–3 dikerjakan di Claude Code dan disetujui us
 - Sistem hanya **mengingatkan**: tidak ada kode follow-up yang memanggil WabaClient (aturan 1). Setelah aksi agen, layar langsung memuat ulang dan badge dihitung ulang; Realtime hanya cadangan.
 - **Keterbatasan:** `profiles.timezone` & `profiles.followup_time` belum dibaca (semua WIB, pilihan cepat jam 09:00); follow-up yang `cancelled` oleh trigger tidak bisa dihidupkan lagi.
 
+### 7h. Pipeline (Sesi 7, 7 Des)
+- **Papan Pipeline** (READ langsung lewat RLS): 1 query `leads` + `packages(nama)`, dikelompokkan di klien ke 6 kolom **Baru → Dihubungi → Negosiasi → DP → Closing / Batal** dengan jumlah per kolom (`lib/pipeline.ts`: `buildBoard`, `toPipelineCard`, `planDrop`). Kartu: nama (atau nomor), kategori, paket, pax, badge **Saran HOT** (aturan sama dengan Inbox/Chat lewat `isSaranHot`). Urutan: pesan terakhir terbaru di atas.
+- **Pindah tahap:** `PATCH /api/leads/:id/stage` (#7, dari Sesi 5d; **tidak ada route baru**). Dua cara: **Seret** (@dnd-kit) dan **Pindah** (`StageSheet`) untuk HP; ketuk kartu = buka Chat.
+- **Alur:** kirim → **tunggu respons** → `await reload()`. Tidak optimistic. Selama satu aksi berjalan semua kartu terkunci (`inFlightGuard`). Gagal (409 `conflict`, 422 `no_change`, jaringan) → kartu tetap di kolom lama, pesan server tampil, papan dimuat ulang. Realtime `leads` hanya cadangan.
+- **Closing/Batal:** follow-up pending dibatalkan oleh **trigger DB** (tanpa kode tambahan); tidak ada tampilan khusus.
+- **Corong penjualan:** kartu di atas papan, dihitung di klien dari lead yang dimuat. `GET /api/stats/funnel` (Should) **tidak dibuat**.
+- **Keterbatasan:** tidak ada urut ulang manual dalam kolom; semua lead dimuat sekaligus (tanpa paginasi).
+
