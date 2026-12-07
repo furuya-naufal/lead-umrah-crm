@@ -155,3 +155,17 @@ export function filterRekap(rows: readonly RekapRow[], f: RekapFilter): RekapRow
 export function activeFilterCount(f: RekapFilter): number {
   return [f.kategori, f.tahap, f.paket, f.sumber, f.dari || f.sampai, f.q.trim()].filter(Boolean).length
 }
+
+// ---------------------------------------------------------------------------
+// Opsi filter Jenis Paket
+// ---------------------------------------------------------------------------
+
+export type PackageRow = { id: string; nama: string; urutan: number; aktif: boolean }
+export type PackageOption = { id: string; nama: string }
+
+/** Semua paket agen (termasuk nonaktif: lead lama masih bisa memakainya), urut `urutan` lalu nama. */
+export function buildPackageOptions(rows: readonly PackageRow[]): PackageOption[] {
+  return [...rows]
+    .sort((a, b) => a.urutan - b.urutan || a.nama.localeCompare(b.nama, "id"))
+    .map((p) => ({ id: p.id, nama: p.nama }))
+}

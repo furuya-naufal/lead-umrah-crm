@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   activeFilterCount,
+  buildPackageOptions,
   buildRekap,
   EMPTY_FILTER,
   filterRekap,
@@ -148,5 +149,21 @@ describe("activeFilterCount", () => {
     expect(activeFilterCount(f({ dari: "2026-12-01", sampai: "2026-12-02" }))).toBe(1)
     expect(activeFilterCount(f({ q: "  " }))).toBe(0)
     expect(activeFilterCount(f({ kategori: "HOT", tahap: "Baru", paket: NO_PACKAGE, sumber: "Referral", q: "x", dari: "2026-12-01" }))).toBe(6)
+  })
+})
+
+describe("buildPackageOptions", () => {
+  it("urut urutan lalu nama; paket nonaktif tetap ada; tidak mengubah masukan", () => {
+    const input = [
+      { id: "c", nama: "Plus Dubai", urutan: 2, aktif: true },
+      { id: "b", nama: "Reguler", urutan: 1, aktif: false },
+      { id: "a", nama: "Hemat / Promo", urutan: 1, aktif: true },
+    ]
+    expect(buildPackageOptions(input)).toEqual([
+      { id: "a", nama: "Hemat / Promo" },
+      { id: "b", nama: "Reguler" },
+      { id: "c", nama: "Plus Dubai" },
+    ])
+    expect(input[0].id).toBe("c")
   })
 })
