@@ -51,22 +51,22 @@ export function suggestionInput(last: LastMessageRow | null): { messageId: strin
   return { messageId: last.id, text }
 }
 
+/** Cocokkan teks ke template aktif (V2, maks 3). Dipakai Chat dan kotak "Coba pesan" (Sesi 9b). */
+export function matchSuggestions(text: string, templates: readonly SuggestionTemplateRow[]): Suggestion[] {
+  return matchTemplates(text, templates, SMART_REPLY_OPTIONS).map(({ template, score, matchedKeywords }) => ({
+    templateId: template.id,
+    judul: template.judul,
+    jawaban: template.jawaban,
+    matchedKeywords,
+    score,
+  }))
+}
+
 export function buildSuggestions(
   last: LastMessageRow | null,
   templates: readonly SuggestionTemplateRow[],
 ): SuggestionResult {
   const input = suggestionInput(last)
   if (!input) return { messageId: null, suggestions: [] }
-
-  const matches = matchTemplates(input.text, templates, SMART_REPLY_OPTIONS)
-  return {
-    messageId: input.messageId,
-    suggestions: matches.map(({ template, score, matchedKeywords }) => ({
-      templateId: template.id,
-      judul: template.judul,
-      jawaban: template.jawaban,
-      matchedKeywords,
-      score,
-    })),
-  }
+  return { messageId: input.messageId, suggestions: matchSuggestions(input.text, templates) }
 }

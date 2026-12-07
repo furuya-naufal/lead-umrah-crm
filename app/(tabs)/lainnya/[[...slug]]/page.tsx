@@ -3,6 +3,7 @@ import { Ellipsis } from 'lucide-react'
 import { ComingSoon } from '@/components/crm/coming-soon'
 import { LainnyaScreen } from '@/components/crm/lainnya/lainnya-screen'
 import { findMenuItem } from '@/components/crm/lainnya/menu'
+import { TemplatesScreen } from '@/components/crm/lainnya/templates/templates-screen'
 
 export const metadata = { title: 'Lainnya · Umrah Lead CRM' }
 
@@ -13,6 +14,7 @@ export default async function LainnyaPage({ params }: { params: Promise<{ slug?:
   // Sub-halaman dibangun bertahap (9b–9i); sementara tampil "Segera hadir".
   const item = slug.length === 1 ? findMenuItem(slug[0]) : undefined
   if (!item) notFound()
+  if (item.slug === 'template') return <TemplatesScreen />
   return (
     <ComingSoon
       title={item.title}
