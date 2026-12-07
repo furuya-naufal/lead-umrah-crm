@@ -29,6 +29,7 @@ Live: https://lead-umrah-crm.vercel.app (auto-deploy dari `main`).
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Client |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server saja**: webhook dan simulator / `processInbound()`. **Bukan** untuk reset demo |
+| `DEMO_EMAIL`, `DEMO_PASSWORD` | **Hanya laptop** untuk skrip `pnpm demo:reset` (akun demo SUS). Password hanya di `.env.local`: tidak di-commit, tidak di Vercel, tidak ditulis di repo/chat, tidak dicetak skrip |
 | `WABA_MODE` | `mock` (default) atau `live` |
 | `WABA_TOKEN`, `WABA_PHONE_NUMBER_ID`, `WABA_APP_SECRET`, `WABA_VERIFY_TOKEN` | Hanya untuk mode `live` (opsional) |
 | `ANTHROPIC_API_KEY` | Hanya untuk skrip `pnpm eval:llm` di laptop (**wajib untuk Sesi 12**, siap sebelum 15 Des; tidak di-commit, tidak di Vercel) |
@@ -53,7 +54,7 @@ Live: https://lead-umrah-crm.vercel.app (auto-deploy dari `main`).
 - Keyword request khusus (pemicu saran HOT, seed): 1 kamar, satu kamar, sekamar, kamar quad, kamar triple, hotel dekat, dekat masjid, kursi roda, lansia, bayi, upgrade.
 - Pesan non-teks: voice note = bubble VN visual; gambar = label `[Gambar]`.
 - Jendela 24 jam WABA: lewat 24 jam → tombol "Buka di WhatsApp" (wa.me).
-- SUS: 1 akun demo bersama + tombol **Reset data demo** (`reset_demo_data()`) sebelum tiap sesi.
+- SUS: 1 akun demo bersama. Reset data demo lewat **skrip laptop `pnpm demo:reset`** (ekspor log `activities` ke `demo-logs/` dulu, lalu `reset_demo_data()` sebagai akun demo) sebelum tiap sesi. **Tidak ada tombol reset di aplikasi** dan `POST /api/demo/reset` (#4) tidak dibuat.
 
 ## Struktur folder (target)
 ```
@@ -81,7 +82,7 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
 6. **Hari Ini:** daftar follow-up + Selesai/Lewati + tambah manual.
 7. **Pipeline:** geser kartu → `PATCH /api/leads/:id/stage`.
 8. **Rekap:** tabel 11 kolom + filter (+ export CSV jika sempat).
-9. **Lainnya:** Template Smart Reply (CRUD + "Coba pesan"), Aturan Kategori, Pengaturan (hari & jam follow-up), Jenis Paket, halaman Simulator, Reset data demo.
+9. **Lainnya:** Template Smart Reply (CRUD + "Coba pesan"), Aturan Kategori, Pengaturan (hari & jam follow-up), Jenis Paket, halaman Simulator (untuk peneliti), Profil, tambah lead manual, seed demo ±25 lead, skrip `pnpm demo:reset` (bukan tombol).
 10. **PWA & polish:** manifest + ikon, cek di HP, checklist functional testing.
 11. **Evaluasi:** `pnpm eval` → tabel metrik (unit test rule engine, precision/recall/F1 + hit@3 matcher, ablation exact vs suffix stripping, akurasi ekstraksi).
 12. **eval:llm (WAJIB — RQ3 skripsi, 15–17 Des):** skrip offline `pnpm eval:llm` — membandingkan matcher rule-based (V1 exact, V2 suffix stripping) dengan LLM (V3, Claude API) pada set uji dummy yang sama; metrik P/R/F1/Hit@3 + latensi + biaya. **Tidak masuk app.** `ANTHROPIC_API_KEY` hanya di `.env.local` (tidak di-commit, tidak di Vercel); yang dikirim ke API hanya data dummy.
@@ -104,7 +105,7 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
   - [x] 1c. Tipe TypeScript (`lib/supabase/database.types.ts`) + helper `lib/supabase/client.ts` & `server.ts` (6 Des 2026). `admin.ts` ditunda ke Sesi 4, `proxy.ts` ke Sesi 2
   - [x] 1d. Env lokal (`.env.local`) & Vercel (6 Des 2026): kunci baru `sb_publishable_`/`sb_secret_` (nama variabel tetap); env publik + `WABA_MODE` di Vercel (Production/Preview/Development), `SUPABASE_SERVICE_ROLE_KEY` Sensitive (Production/Preview, diisi user); region `sin1` lewat `vercel.json`. Terverifikasi lokal: kunci publik + RLS → 0 baris, secret key → 1 profil
 - [x] 2. Auth (dipecah 2a–2b, selesai 6 Des 2026)
-  - [x] 2a. Akun demo `demo@umrahcrm.test` (dibuat user di dashboard, auto-confirm) + `is_demo = true`. Tes `reset_demo_data()` (rollback) lulus: anon ditolak, akun non-demo ditolak, demo → 8 lead / 20 pesan / 24 follow-up / 1 `wa_accounts` sandbox, Hari Ini = 4 (1 terlambat), reset ke-2 tidak menumpuk, data akun lain tidak tersentuh. Reset nyata sudah dijalankan (6 Des 2026)
+  - [x] 2a. Akun demo `demo@umrahcrm.test` (dibuat user di dashboard, auto-confirm) + `is_demo = true`. Tes `reset_demo_data()` (rollback) lulus: anon ditolak, akun non-demo ditolak, demo → 8 lead / 20 pesan / 24 follow-up / 1 `wa_accounts` sandbox, Hari Ini = 4 (1 terlambat) **[angka seed v1, sudah usang: seed sekarang v2 = 25 lead, lihat 9e]**, reset ke-2 tidak menumpuk, data akun lain tidak tersentuh. Reset nyata sudah dijalankan (6 Des 2026)
   - [x] 2b. `lib/auth/routes.ts` (`getRouteAccess`, `safeNextPath` tolak URL luar, `//`, backslash, karakter kontrol) + 29 unit test; `proxy.ts` (segarkan sesi via `getClaims()`, halaman → `/login?next=`, `/api/*` → 401, file statis/ikon/`manifest.webmanifest` dikecualikan); halaman `/login`; tombol Keluar sementara di Lainnya. Tes curl + tes browser user (390px) lulus (6 Des 2026)
 - [x] 3. Logika inti + test (dipecah 3a–3c, selesai 6 Des 2026)
   - [x] 3a. `lib/core/normalize.ts` (NFKC, buang emoji/tanda baca, token, suffix stripping on/off, `containsPhrase`) + `lib/core/extractFields.ts` (pax, paket, prioritas, request khusus) + 58 unit test (6 Des 2026)
@@ -138,7 +139,17 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
   - [x] 8c. Layar Rekap: tabel 11 kolom geser horizontal, kolom Nama sticky, tap baris → Chat, titik hijau "otomatis" + legenda, kotak cari + sheet Filter (hasil langsung berubah, "Lihat N hasil", Hapus filter), hitungan "N dari M", skeleton/error/empty (7 Des 2026)
   - [x] 8d. Dokumen: Progress ini + bagian 7i di `docs/system-design.md` (7 Des 2026)
   - [x] 8e. Export CSV (Opsi A): `lib/rekapCsv.ts` (`buildCsv` 11 kolom + No dihitung ulang, BOM UTF-8, CRLF, `phoneCell` ="628…" agar Excel tidak jadi angka ilmiah, `neutralizeFormula` awalan ' untuk = + - @ tab CR, `escapeCsv` RFC 4180, tanggal WIB `YYYY-MM-DD`, `csvFilename`) + 22 unit test; tombol **Export CSV** di Rekap (baris hasil filter, dibuat di browser, `download-csv.ts`); tanpa route baru (7 Des 2026)
-- [ ] 9. Lainnya
+- [x] 9. Lainnya (dipecah 9a–9j, selesai 7 Des 2026; tes browser HP tiap langkah oleh user)
+  - [x] 9a. Kerangka Lainnya + Profil (baca saja): `lib/profile.ts` (`initialsOf`, `toProfileView`) + test; `components/crm/lainnya/` (`use-profile.ts`, `menu.ts`, `lainnya-screen.tsx`); kartu profil: inisial, nama agen, nama travel, email, badge **Akun demo**, status WA (🟢 + nomor, mode demo), tombol Keluar. Rute `/lainnya/[[...slug]]` (slug dikenal tanpa layar → ComingSoon, tak dikenal → 404). Menu: Template, Aturan Kategori, Pengaturan follow-up, Jenis Paket, **Simulator (untuk peneliti)** paling bawah
+  - [x] 9b. Template Smart Reply: `lib/templates/planTemplate.ts` (`parseKeywordInput`, `cleanKeywords`, `planTemplateCreate/Update`, `tryMessage`) + `matchSuggestions` di `lib/suggestions.ts`; `POST /api/templates`, `PATCH`/`DELETE /api/templates/:id`, `POST /api/templates/test` (kotak **Coba pesan** memakai matcher V2 yang sama dengan Chat); layar daftar + sheet tambah/ubah/hapus (hapus 2 langkah) + saklar aktif. Seed: 3 template (Kota keberangkatan, Jadwal keberangkatan, Harga paket)
+  - [x] 9c. Tambah lead manual (#5): `lib/leads/planLeadCreate.ts` + `leadFieldsSchema.ts` (bentuk Zod dipakai bersama route edit) + `emptyNewLeadForm`/`formToCreateBody`; `POST /api/leads` (no_telp dinormalkan; duplikat → **409 + `existing_lead`**, sheet menampilkan tombol ke lead lama; kolom yang diisi agen = `field_sources manual`; trigger follow-up 3/5/7); tombol **+ Lead** di Inbox + `add-lead-sheet.tsx`
+  - [x] 9d. Simulator: `lib/simulator.ts` (`buildSimulatorBody`, `randomDummyPhone` 62812000xxxxx, `SAMPLE_MESSAGES`) + test; layar memakai `POST /api/simulator/inbound` (Sesi 4). Menu berlabel **"Simulator (untuk peneliti)"**, paling bawah, supaya responden SUS tidak bingung
+  - [x] 9e. Seed demo v2: migration `20261207000000_demo_seed_25_leads.sql` (`reset_demo_data()` v2, diterapkan ATHENA lewat konektor): **25 lead** (6281200000001–025), **76 pesan**, **77 follow-up** (Hari Ini: Terlambat 2 / Hari Ini 7 / Besok 6), 3 template, profil fiktif **Rayyan Malik / Rihlah Nusantara Tour**. Terverifikasi ATHENA: reset ganda tidak menumpuk, akun non-demo ditolak. Dua nama yang mirip selebritas diganti (Dimas Saputra, Citra Anggraini)
+  - [x] 9f. `pnpm demo:reset`: `scripts/demo-reset.mjs` + `lib/demo/exportLog.ts` (murni, mandiri, +test): login akun demo → cek `is_demo` → ekspor `activities` (JSON + CSV, waktu WIB) ke `demo-logs/` (di `.gitignore`) dan **verifikasi file** → konfirmasi ketik `RESET` (atau `--yes`) → rpc `reset_demo_data()`. `--export-only` hanya ekspor. Memakai `DEMO_EMAIL`/`DEMO_PASSWORD` di `.env.local`
+  - [x] 9g. Aturan Kategori (#19–20): `lib/categoryRules/planRule.ts` (`groupRules`, `planRuleUpdate/Create`, maks 50 kata kunci × 60 huruf, kata kunci yang kosong setelah normalisasi ditolak) + test; `POST /api/category-rules`, `PATCH /api/category-rules/:id`; layar: kelengkapan (on/off), kata kunci HOT, kata kunci WARM (ubah + on/off). Berlaku untuk pesan masuk & edit berikutnya
+  - [x] 9h. Pengaturan follow-up (#21): `lib/followups/settings.ts` (`normalizeTime`, `formatDays`, `planSettingsUpdate`, `addDay`/`removeDay`) + test; `PATCH /api/settings`; layar hari & jam. Pilihan cepat jam di Tambah follow-up memakai `profiles.followup_time` (`resolveDueAt(..., presetTime)`; label "Besok pagi" → **"Besok"**). **Revisi dari tes HP:** input "Hari ke-" bertipe numpad tidak punya koma ("2, 4" jadi 24) → diganti **chip hari (× untuk hapus) + 1 input angka + tombol "+ Tambah"**; tombol reset berlabel **"Kembalikan ke default (3, 5, 7 · 09:00)"**
+  - [x] 9i. Jenis Paket (#22): `lib/packages/planPackage.ts` (`planPackageCreate/Update/Move`, `sortPackages`, `wouldLeaveNoActive`) + 15 test; `POST /api/packages`, `PATCH /api/packages/:id` (data **atau** `move: up|down`); layar: tambah, ubah nama/alias, saklar aktif, **▲▼ urutan**, tanpa hapus; peringatan saat paket aktif terakhir dinonaktifkan. Ekstraksi pesan masuk sudah hanya memakai paket **aktif** (`supabaseStore`, tanpa perubahan). Query diuji ke PostgREST asli (insert, duplikat 23505, update, urutan; data uji dibersihkan)
+  - [x] 9j. Dokumen: Progress ini + bagian 7j di `docs/system-design.md` (7 Des 2026)
 - [ ] 10. PWA & polish
 - [ ] 11. Evaluasi
 - [ ] 12. eval:llm (WAJIB, RQ3)
@@ -259,3 +270,20 @@ Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke 
 - **Export CSV = Opsi A (keputusan user):** dibuat di browser dari baris **hasil filter** yang sudah dimuat, lewat fungsi murni `buildCsv`. **`GET /api/leads/export` (#24) tidak dibuat** → perubahan desain, dicatat di `docs/system-design.md` bagian 7i. BOM UTF-8, pengaman nomor telepon, pengaman CSV injection.
 - **Keterbatasan:** header tabel tidak menempel saat halaman digulir vertikal (tabel bergeser horizontal di dalam halaman); semua lead dimuat sekaligus (tanpa paginasi).
 
+**7 Des 2026 (Sesi 9 Lainnya — rencana disetujui user):**
+- Sesi 9 dipecah **9a–9j**. Pola sama: logika murni + test → Route Handler tipis (Zod, RLS, log) → layar; setelah aksi `reload()` + tombol terkunci (`inFlightGuard`); Realtime hanya cadangan. Migration hanya satu (9e, seed), diterapkan ATHENA.
+- **PERUBAHAN DESAIN #4 (keputusan user):** `POST /api/demo/reset` **tidak dibuat** dan **tidak ada tombol Reset di aplikasi**. Reset lewat skrip laptop `pnpm demo:reset` (ekspor log dulu, lalu `reset_demo_data()` memakai sesi login akun demo, tanpa service role key). Alasan: mencegah responden SUS menghapus data tanpa sengaja, dan log aktivitas sesi tersimpan untuk analisis. Env baru **`DEMO_EMAIL`/`DEMO_PASSWORD`** hanya di `.env.local` laptop.
+- **Seed demo v2:** 25 lead, 76 pesan, 77 follow-up, profil fiktif **agen Rayyan Malik, travel Rihlah Nusantara Tour**. Angka 8 lead / 20 pesan / 24 follow-up di catatan 2a adalah seed v1 (usang).
+- **Profil di Lainnya** (baca saja): inisial, nama, travel, email, badge Akun demo, status WA, Keluar. Tidak ada edit profil.
+- **Simulator** berlabel "Simulator (untuk peneliti)", paling bawah di menu; tetap memakai `POST /api/simulator/inbound` (lead simulasi tidak pernah memanggil Meta).
+- **Tambah lead manual (#5)** lewat tombol "+ Lead" di Inbox. Duplikat no_telp → 409 + tombol ke lead lama (tidak membuat lead ganda). Kolom yang diisi agen bersumber `manual` (aturan 3).
+- **Pengaturan follow-up (#21) berlaku untuk lead BARU saja**; follow-up lead yang sudah ada tidak berubah (trigger membaca `profiles` saat lead dibuat). Pilihan cepat jam di Tambah follow-up memakai `profiles.followup_time`. Hari follow-up diatur lewat chip (1–10 hari, tiap hari 1–60, urut, tanpa duplikat). Label "Besok pagi" → "Besok" karena jam bisa diubah.
+- **Aturan Kategori:** perubahan berlaku untuk pesan masuk & edit lead berikutnya; kategori lead yang sudah ada tidak dihitung ulang. WARM → HOT tetap manual (aturan 2).
+- **Jenis Paket (#22):** tidak ada hapus (hanya nonaktif). Paket nonaktif hilang dari dropdown lead baru dan tidak diisi otomatis oleh ekstraksi, tapi tetap tampil di lead yang sudah memakainya. Ganti nama ikut ke semua lead (lead menyimpan `package_id`). Nama unik per agen tanpa membedakan huruf besar/kecil (409). Tidak ada log `activities` untuk paket/template/aturan (tabel terikat ke lead, enum tidak diubah).
+- **Template Smart Reply:** kata kunci dan jawaban tetap ditulis agen (aturan 1: sistem hanya menyarankan). Template boleh dihapus (bukan lead, jadi aturan 9 tidak terkait); `template_id` yang hilang tidak menggagalkan kiriman (Sesi 5c).
+- **Keterbatasan (Sesi 9):**
+  - **▲▼ urutan paket = beberapa UPDATE tanpa transaksi.** Jika gagal di tengah, urutan bisa setengah berubah; layar selalu `reload()` supaya sesuai DB dan agen bisa mengulang.
+  - Pengaturan follow-up tidak mengubah follow-up yang sudah terjadwal.
+  - `profiles.timezone` belum dibaca layar (tetap Asia/Jakarta).
+  - Edit profil (nama agen/travel) dan nomor WA tidak bisa diubah dari aplikasi.
+  - Skrip `pnpm demo:reset` hanya jalan di laptop yang punya `.env.local` berisi `DEMO_EMAIL`/`DEMO_PASSWORD`; folder `demo-logs/` tidak di-commit.

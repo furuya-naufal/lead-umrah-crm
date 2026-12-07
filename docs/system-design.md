@@ -186,7 +186,7 @@ erDiagram
 | Funnel/konversi | Dari `leads.tahap` + riwayat `activities` (stage_changed) | Tanpa tabel tambahan |
 | Keamanan | RLS di semua tabel: `user_id = auth.uid()`. Webhook & simulator / `processInbound()` pakai service role key (server saja). **Reset demo TIDAK pakai service role** (lihat 7b) | Agen hanya lihat datanya sendiri |
 | Token WABA | Di environment variable Vercel, TIDAK di database | Rahasia |
-| Reset demo | Fungsi SQL `reset_demo_data()` (hapus + seed ulang data akun demo), hanya jalan jika `profiles.is_demo = true` | Untuk sesi SUS |
+| Reset demo | Fungsi SQL `reset_demo_data()` (hapus + seed ulang data akun demo), hanya jalan jika `profiles.is_demo = true`; dipanggil lewat skrip laptop `pnpm demo:reset` (bukan route/tombol, lihat 7j) | Untuk sesi SUS |
 
 ### Logika follow-up otomatis
 1. Lead baru dibuat → trigger DB membuat baris `follow_ups` (kind `auto`) untuk tiap hari di `profiles.followup_days`: tanggal `tanggal_masuk + N hari` pada jam `profiles.followup_time` (zona `profiles.timezone`).
@@ -288,7 +288,7 @@ Aturan:
 
 ### 3c. Simulator & reset demo
 - `POST /api/simulator/inbound` {no_telp, nama?, teks} → membentuk objek dengan bentuk payload Meta → `processInbound()` dengan `is_simulated=true`. Hanya untuk akun yang login (bukan publik).
-- `POST /api/demo/reset` → menjalankan `reset_demo_data()` **memakai sesi login akun demo (bukan service role key)**; fungsi menolak jika belum login atau `is_demo = false`. Hapus data + seed ulang (lead contoh, chat, template, aturan).
+- ~~`POST /api/demo/reset`~~ **→ DIGANTI (7 Des, Sesi 9, lihat 7j):** reset dijalankan dari laptop lewat skrip `pnpm demo:reset`, yang memanggil `reset_demo_data()` **memakai sesi login akun demo (bukan service role key)**; fungsi menolak jika belum login atau `is_demo = false`. Hapus data + seed ulang (lead contoh, chat, template, aturan). Tidak ada route dan tidak ada tombol di aplikasi.
 
 **Keputusan user (2 Des, 09:21):** auto Baru → Dihubungi saat balasan pertama ✅ · VN visual + gambar label ✅. Fallback "Buka di WhatsApp" di luar 24 jam: default dipakai (belum dijawab eksplisit).
 
@@ -328,7 +328,7 @@ Ide user: app berjalan seolah sudah tersambung ke Meta/WABA tanpa bergantung pad
 | 1 | `GET /api/webhooks/whatsapp` | Verifikasi webhook Meta | Cocokkan `hub.verify_token`, balas `hub.challenge` | Should (mode live) |
 | 2 | `POST /api/webhooks/whatsapp` | Terima pesan & status dari Meta | Cek `X-Hub-Signature-256` → `processInbound()` | Should (mode live) |
 | 3 | `POST /api/simulator/inbound` | Simulasi pesan masuk | Body `{no_telp, nama?, teks, tipe: text|audio|image}` → payload format Meta → `processInbound()` | Must |
-| 4 | `POST /api/demo/reset` | Reset data demo (sebelum sesi SUS) | Hanya akun demo; panggil `reset_demo_data()` | Must |
+| 4 | ~~`POST /api/demo/reset`~~ **tidak dibuat** | Reset data demo (sebelum sesi SUS) | **Diganti skrip laptop `pnpm demo:reset`** (perubahan desain 7 Des, lihat 7j). Fungsi `reset_demo_data()` tetap hanya untuk akun demo | ~~Must~~ diganti |
 | **Lead** |||||
 | 5 | `POST /api/leads` | Tambah lead manual | Cek duplikat `no_telp` → 409 + id lead lama; trigger follow-up 3/5/7 | Must |
 | 6 | `PATCH /api/leads/:id` | Edit kolom recap | Kolom yang diedit → `field_sources=manual`; hitung ulang COLD/WARM + saran HOT; log | Must |
@@ -552,3 +552,15 @@ Keputusan yang muncul saat Sesi 1–3 dikerjakan di Claude Code dan disetujui us
 - **PERUBAHAN DESAIN #24 (keputusan user, 7 Des):** `GET /api/leads/export` **tidak dibuat**. Export CSV dibuat **di browser dari baris hasil filter yang sudah dimuat** (`lib/rekapCsv.ts` → `buildCsv`, fungsi murni + test). Alasan: hasil ekspor persis sama dengan layar, tanpa route tambahan, tanpa dua tempat logika filter yang bisa berbeda; semua READ lewat RLS. 11 kolom sama dengan tabel; BOM UTF-8; nomor telepon dibungkus agar Excel tidak mengubahnya jadi angka ilmiah; sel berawalan `=` `+` `-` `@` diberi pengaman CSV injection (Nama/Keterangan berasal dari chat orang lain).
 - **Keterbatasan:** header tabel tidak menempel saat digulir vertikal; semua lead dimuat sekaligus (tanpa paginasi).
 
+### 7j. Lainnya (Sesi 9, 7 Des)
+- **Halaman Lainnya** (`/lainnya/[[...slug]]`): kartu **Profil** (baca saja: inisial, nama agen, nama travel, email, badge Akun demo, status WA + nomor, Keluar) lalu menu: Template Smart Reply, Aturan Kategori, Pengaturan follow-up, Jenis Paket, dan **"Simulator (untuk peneliti)"** paling bawah (keputusan user: supaya responden SUS tidak bingung).
+- **PERUBAHAN DESAIN #4 (keputusan user, 7 Des):** `POST /api/demo/reset` **tidak dibuat**; tidak ada tombol Reset di aplikasi. Reset dijalankan dari laptop: `pnpm demo:reset` (`scripts/demo-reset.mjs` + `lib/demo/exportLog.ts`). Alur: login akun demo → cek `is_demo` → ekspor `activities` (JSON + CSV, waktu WIB) ke `demo-logs/` dan **verifikasi file** → konfirmasi ketik `RESET` (atau `--yes`) → rpc `reset_demo_data()` dengan sesi akun demo (tanpa service role key). `--export-only` hanya mengekspor. Alasan: responden SUS tidak bisa menghapus data tidak sengaja, dan log sesi tersimpan untuk analisis. Env baru `DEMO_EMAIL`/`DEMO_PASSWORD` hanya di `.env.local` laptop (tidak di Vercel, tidak di repo, tidak dicetak).
+- **Seed demo v2** (`20261207000000_demo_seed_25_leads.sql`, diterapkan ATHENA): **25 lead** (6281200000001–025, semua `is_simulated`), **76 pesan**, **77 follow-up** (Terlambat 2 / Hari Ini 7 / Besok 6), 3 template, 6 paket, aturan kategori bawaan, profil fiktif **agen Rayyan Malik, travel Rihlah Nusantara Tour**. Menggantikan seed v1 (8 lead / 20 pesan / 24 follow-up).
+- **Tambah lead manual (#5):** `POST /api/leads` (tombol "+ Lead" di Inbox). `no_telp` dinormalkan; duplikat → **409 + `existing_lead`** (sheet menampilkan tombol ke lead lama); kolom yang diisi agen → `field_sources = manual`; trigger follow-up 3/5/7 berjalan. Bentuk Zod kolom lead dipakai bersama dengan `PATCH /api/leads/:id` (`leadFieldsSchema`).
+- **Template Smart Reply:** `POST /api/templates`, `PATCH`/`DELETE /api/templates/:id`, `POST /api/templates/test` ("Coba pesan", matcher V2 yang sama dengan Chat). Judul ≤ 80, jawaban ≤ 1000, kata kunci 1–30.
+- **Simulator:** layar memakai `POST /api/simulator/inbound` (#3); nomor acak `62812000xxxxx`; contoh pesan siap pakai.
+- **Aturan Kategori (#19–20):** `POST /api/category-rules`, `PATCH /api/category-rules/:id`. Tiga aturan: kelengkapan (hanya on/off), kata kunci HOT (request khusus → **saran** HOT), kata kunci WARM. Maks 50 kata kunci × 60 huruf; kata kunci yang kosong setelah normalisasi ditolak. Berlaku untuk pesan masuk & edit berikutnya; kategori lead lama tidak dihitung ulang.
+- **Pengaturan follow-up (#21):** `PATCH /api/settings` `{followup_days[], followup_time}`; berlaku untuk **lead baru** (trigger membaca `profiles`). Hari diatur lewat **chip** (× hapus) + satu input angka + "+ Tambah" (revisi dari tes HP: numpad tidak punya koma); validasi 1–10 hari, tiap hari 1–60, urut, tanpa duplikat. Tombol reset berlabel **"Kembalikan ke default (3, 5, 7 · 09:00)"**. Pilihan cepat jam di Tambah follow-up memakai `profiles.followup_time`; label "Besok pagi" → "Besok".
+- **Jenis Paket (#22):** `POST /api/packages`, `PATCH /api/packages/:id` (ubah data **atau** `move: up|down`). Nama 2–40 huruf, unik per agen tanpa membedakan huruf besar/kecil (409; constraint UNIQUE DB sebagai pengaman terakhir); alias maks 20 (dipakai `extractFields`). **Tidak ada hapus** (hanya nonaktif): paket nonaktif hilang dari dropdown lead baru dan tidak diisi otomatis oleh ekstraksi (`loadContext` hanya paket aktif), tetapi tetap tampil di lead yang sudah memakainya. Ganti nama ikut ke semua lead (lead menyimpan `package_id`). Menonaktifkan paket aktif terakhir → peringatan di sheet, tanpa dialog.
+- **Tanpa log `activities`** untuk template, aturan, pengaturan, dan paket (tabel terikat ke lead; enum tidak diubah, tanpa migration).
+- **Keterbatasan:** (1) **▲▼ urutan paket = beberapa UPDATE tanpa transaksi**; bila gagal di tengah, urutan bisa setengah berubah, layar selalu `reload()` sehingga sesuai DB; (2) pengaturan follow-up tidak mengubah follow-up yang sudah terjadwal; (3) `profiles.timezone` belum dibaca (tetap Asia/Jakarta); (4) profil dan nomor WA tidak bisa diubah dari aplikasi; (5) `pnpm demo:reset` hanya jalan di laptop dengan `.env.local` yang memuat kredensial akun demo.
