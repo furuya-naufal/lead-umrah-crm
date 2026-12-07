@@ -97,7 +97,8 @@ function cleanPrioritas(v: readonly Prioritas[]): Prioritas[] {
   return PRIORITAS_VALUES.filter((p) => v.includes(p))
 }
 
-function normalizeEdit<K extends EditableField>(field: K, value: EditableValues[K]): EditableValues[K] {
+/** Rapikan satu nilai kolom (dipakai juga oleh planLeadCreate). */
+export function normalizeEdit<K extends EditableField>(field: K, value: EditableValues[K]): EditableValues[K] {
   switch (field) {
     case "keterangan":
       return cleanMultiline(value as string | null) as EditableValues[K]

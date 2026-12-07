@@ -66,3 +66,35 @@ describe("parsePax", () => {
     expect(parsePax("-1")).toBeNaN()
   })
 })
+
+import { emptyNewLeadForm, formToCreateBody } from "./leadForm"
+
+describe("formToCreateBody (9c)", () => {
+  it("hanya nomor → body hanya no_telp", () => {
+    expect(formToCreateBody({ ...emptyNewLeadForm(), no_telp: " 0812-0000-0001 " })).toEqual({ no_telp: "0812-0000-0001" })
+  })
+  it("kolom yang diisi ikut terkirim, yang kosong/spasi tidak", () => {
+    const body = formToCreateBody({
+      ...emptyNewLeadForm(),
+      no_telp: "081200000002",
+      nama: "Bu Rina",
+      daerah: "   ",
+      jumlah_pax: "4",
+      package_id: "p1",
+      sumber: "Referral",
+      prioritas: ["Harga"],
+    })
+    expect(body).toEqual({
+      no_telp: "081200000002",
+      nama: "Bu Rina",
+      jumlah_pax: 4,
+      package_id: "p1",
+      sumber: "Referral",
+      prioritas: ["Harga"],
+    })
+  })
+  it("pax bukan angka → NaN (form mencegah, server menolak)", () => {
+    const body = formToCreateBody({ ...emptyNewLeadForm(), no_telp: "081200000003", jumlah_pax: "dua" })
+    expect(Number.isNaN(body.jumlah_pax)).toBe(true)
+  })
+})

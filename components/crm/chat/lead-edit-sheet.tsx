@@ -17,7 +17,7 @@ const inputCls =
 
 type PackageOption = { id: string; nama: string; aktif: boolean }
 
-function FieldLabel({ htmlFor, label, auto }: { htmlFor?: string; label: string; auto?: boolean }) {
+export function FieldLabel({ htmlFor, label, auto }: { htmlFor?: string; label: string; auto?: boolean }) {
   return (
     <label htmlFor={htmlFor} className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
       {label}
@@ -27,7 +27,7 @@ function FieldLabel({ htmlFor, label, auto }: { htmlFor?: string; label: string;
 }
 
 /** Paket milik agen (READ via RLS): yang aktif sesuai urutan + paket lead sekarang walau nonaktif. */
-function usePackages(open: boolean, currentId: string | null): PackageOption[] {
+export function usePackages(open: boolean, currentId: string | null): PackageOption[] {
   const [packages, setPackages] = useState<PackageOption[]>([])
   useEffect(() => {
     if (!open) return

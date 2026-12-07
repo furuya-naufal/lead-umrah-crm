@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { ChevronRight, Flame, Inbox, MessageCircleOff, X } from 'lucide-react'
+import { ChevronRight, Flame, Inbox, MessageCircleOff, Plus, X } from 'lucide-react'
 import { AppTopBar } from '@/components/crm/app-top-bar'
 import { EmptyState, ErrorState } from '@/components/crm/state-views'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import {
   type InboxFilter as Filter,
 } from '@/lib/inbox'
 import { cn } from '@/lib/utils'
+import { AddLeadSheet } from './add-lead-sheet'
 import { InboxRow, InboxRowSkeleton } from './inbox-row'
 import { useInbox } from './use-inbox'
 
@@ -24,6 +25,7 @@ export function InboxScreen({ demoState }: { demoState?: DemoState }) {
   const [filter, setFilter] = useState<Filter>('Semua')
   /** Tap ringkasan "X lead bisa masuk HOT" → hanya lead Saran HOT (tap lagi untuk kembali). */
   const [onlySaranHot, setOnlySaranHot] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
 
   // ?state=loading|error|empty tetap dipakai untuk showcase tampilan (dari v0).
   const view = demoState ?? (state.status === 'ready' ? undefined : state.status)
@@ -39,7 +41,18 @@ export function InboxScreen({ demoState }: { demoState?: DemoState }) {
       <AppTopBar
         title="Inbox"
         subtitle={view ? undefined : unread > 0 ? `${unread} chat belum dibaca` : 'Semua chat sudah dibaca'}
+        actions={
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="flex h-12 shrink-0 items-center gap-1 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground"
+          >
+            <Plus className="size-5" aria-hidden />
+            Lead
+          </button>
+        }
       />
+      <AddLeadSheet open={addOpen} onOpenChange={setAddOpen} />
 
       <div
         role="toolbar"

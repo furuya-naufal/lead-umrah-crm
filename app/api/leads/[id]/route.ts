@@ -7,25 +7,12 @@ import { z } from "zod"
 import { apiError } from "@/lib/api/errors"
 import { isUuid } from "@/lib/chat"
 import type { CategoryRule } from "@/lib/core/classifyLead"
-import { LIMITS, planLeadEdit, PRIORITAS_VALUES, SUMBER_VALUES, type EditableLead } from "@/lib/leads/planLeadEdit"
+import { leadFieldShape } from "@/lib/leads/leadFieldsSchema"
+import { planLeadEdit, type EditableLead } from "@/lib/leads/planLeadEdit"
 import type { Database, Json } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
 
-const text = (max: number) => z.string().max(max).nullable()
-
-const bodySchema = z
-  .object({
-    nama: text(LIMITS.nama),
-    package_id: z.uuid().nullable(),
-    jumlah_pax: z.number().int().min(LIMITS.paxMin).max(LIMITS.paxMax).nullable(),
-    daerah: text(LIMITS.daerah),
-    sumber: z.enum(SUMBER_VALUES).nullable(),
-    prioritas: z.array(z.enum(PRIORITAS_VALUES)).max(PRIORITAS_VALUES.length),
-    request_khusus: text(LIMITS.request_khusus),
-    keterangan: text(LIMITS.keterangan),
-  })
-  .partial()
-  .strict()
+const bodySchema = z.object(leadFieldShape).partial().strict()
 
 const LEAD_COLUMNS =
   "nama, package_id, jumlah_pax, daerah, sumber, prioritas, request_khusus, keterangan, field_sources, " +

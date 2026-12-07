@@ -64,3 +64,18 @@ export function formToEdits(initial: LeadForm, form: LeadForm): LeadEdits {
   if (form.keterangan.trim() !== initial.keterangan.trim()) edits.keterangan = nullIfEmpty(form.keterangan)
   return edits
 }
+
+// --- Tambah lead manual (Sesi 9c) -------------------------------------------------------------
+
+export type NewLeadForm = LeadForm & { no_telp: string }
+
+export function emptyNewLeadForm(): NewLeadForm {
+  return { no_telp: "", ...toLeadForm({ nama: null, packageId: null, jumlahPax: null, daerah: null, sumber: null, prioritas: [], requestKhusus: null, keterangan: null }) }
+}
+
+/** Body POST /api/leads: nomor + HANYA kolom yang diisi agen (kolom kosong tidak dikirim). */
+export function formToCreateBody(form: NewLeadForm): { no_telp: string } & LeadEdits {
+  const body: { no_telp: string } & LeadEdits = { no_telp: form.no_telp.trim() }
+  const blank = toLeadForm({ nama: null, packageId: null, jumlahPax: null, daerah: null, sumber: null, prioritas: [], requestKhusus: null, keterangan: null })
+  return { ...body, ...formToEdits(blank, form) }
+}
