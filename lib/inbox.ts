@@ -72,6 +72,11 @@ export function messagePreview(msg: Pick<InboxMessageRow, "body" | "raw">): stri
   }
 }
 
+/** Aturan Saran HOT satu-satunya (Inbox, Chat, Pipeline): saran HOT, belum HOT, belum diabaikan agen. */
+export function isSaranHot(row: Pick<InboxLeadRow, "kategori" | "kategori_saran" | "kategori_saran_dismissed">): boolean {
+  return row.kategori_saran === "HOT" && row.kategori !== "HOT" && !row.kategori_saran_dismissed
+}
+
 export function toInboxItem(row: InboxLeadRow): InboxItem {
   const last = row.messages[0] ?? null
   return {
@@ -79,7 +84,7 @@ export function toInboxItem(row: InboxLeadRow): InboxItem {
     nama: row.nama,
     noTelp: row.no_telp,
     kategori: row.kategori,
-    saranHot: row.kategori_saran === "HOT" && row.kategori !== "HOT" && !row.kategori_saran_dismissed,
+    saranHot: isSaranHot(row),
     tahap: row.tahap,
     unreadCount: row.unread_count,
     lastMessage: last ? messagePreview(last) : "",
