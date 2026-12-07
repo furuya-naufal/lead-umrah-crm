@@ -9,6 +9,7 @@ import { jakartaDateString, presetDueAt } from '@/lib/followups/jakarta'
 import { MAX_NOTE_LENGTH } from '@/lib/followups/planFollowUp'
 import { resolveDueAt, type DuePick } from '@/lib/followups/pickDueAt'
 import { createInFlightGuard } from '@/lib/inFlightGuard'
+import { useFollowupTime } from './use-followup-time'
 import { cn } from '@/lib/utils'
 import { followUpActions } from './follow-up-actions'
 import { notifyFollowUpsChanged } from './followup-events'
@@ -31,12 +32,15 @@ export function AddFollowUpSheet({
 }) {
   const [pick, setPick] = useState<DuePick>('besok')
   const [customDate, setCustomDate] = useState(() => jakartaDateString(new Date(), 7))
-  const [customTime, setCustomTime] = useState('09:00')
+  // null = belum diubah agen → memakai jam pengaturan (profiles.followup_time)
+  const [customTime, setCustomTime] = useState<string | null>(null)
   const [note, setNote] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [now, setNow] = useState<Date>(() => new Date())
   const guard = useRef(createInFlightGuard())
+  const followupTime = useFollowupTime(open)
+  const effectiveCustomTime = customTime ?? followupTime
 
   // Dibuka oleh induk (prop `open`) → reset setiap kali dibuka (pola 5e).
   const [wasOpen, setWasOpen] = useState(open)
@@ -47,23 +51,23 @@ export function AddFollowUpSheet({
       setNow(t)
       setPick('besok')
       setCustomDate(jakartaDateString(t, 7))
-      setCustomTime('09:00')
+      setCustomTime(null)
       setNote('')
       setError(null)
     }
   }
 
   const options: { id: DuePick; label: string; detail: string; icon: typeof Sunrise }[] = [
-    { id: 'besok', label: 'Besok pagi', detail: formatDateTimeShort(presetDueAt(now, 1), now), icon: Sunrise },
-    { id: 'tiga', label: '3 hari lagi', detail: formatDateTimeShort(presetDueAt(now, 3), now), icon: CalendarPlus },
+    { id: 'besok', label: 'Besok', detail: formatDateTimeShort(presetDueAt(now, 1, followupTime), now), icon: Sunrise },
+    { id: 'tiga', label: '3 hari lagi', detail: formatDateTimeShort(presetDueAt(now, 3, followupTime), now), icon: CalendarPlus },
     { id: 'custom', label: 'Pilih tanggal', detail: 'Atur sendiri tanggal dan jam', icon: CalendarDays },
   ]
 
-  const dueAt = resolveDueAt(pick, now, { date: customDate, time: customTime })
+  const dueAt = resolveDueAt(pick, now, { date: customDate, time: effectiveCustomTime }, followupTime)
 
   const save = () =>
     guard.current.run(async () => {
-      const due = resolveDueAt(pick, new Date(), { date: customDate, time: customTime })
+      const due = resolveDueAt(pick, new Date(), { date: customDate, time: effectiveCustomTime }, followupTime)
       if (!due) {
         setError('Isi tanggal dan jam dengan benar.')
         return
@@ -134,7 +138,7 @@ export function AddFollowUpSheet({
             <span className="mb-1 block text-sm font-medium">Jam</span>
             <input
               type="time"
-              value={customTime}
+              value={effectiveCustomTime}
               onChange={(e) => setCustomTime(e.target.value)}
               className="h-12 rounded-xl border border-input bg-background px-3 text-base"
             />

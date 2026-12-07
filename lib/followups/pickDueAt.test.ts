@@ -21,4 +21,13 @@ describe("resolveDueAt", () => {
     expect(resolveDueAt("custom", NOW, { date: "2026-12-20", time: "" })).toBeNull()
     expect(resolveDueAt("custom", NOW, { date: "2026-02-31", time: "10:30" })).toBeNull()
   })
+
+  it("pilihan cepat memakai jam pengaturan agen (profiles.followup_time)", () => {
+    expect(resolveDueAt("besok", NOW, custom, "13:30")).toBe("2026-12-07T06:30:00.000Z")
+    expect(resolveDueAt("tiga", NOW, custom, "07:15")).toBe("2026-12-09T00:15:00.000Z")
+  })
+
+  it("jam pengaturan tidak memengaruhi 'Pilih tanggal' (jam dari input)", () => {
+    expect(resolveDueAt("custom", NOW, custom, "13:30")).toBe("2026-12-20T03:30:00.000Z")
+  })
 })

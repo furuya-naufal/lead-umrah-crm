@@ -4,6 +4,7 @@ import { ComingSoon } from '@/components/crm/coming-soon'
 import { LainnyaScreen } from '@/components/crm/lainnya/lainnya-screen'
 import { findMenuItem } from '@/components/crm/lainnya/menu'
 import { RulesScreen } from '@/components/crm/lainnya/aturan/rules-screen'
+import { SettingsScreen } from '@/components/crm/lainnya/pengaturan/settings-screen'
 import { SimulatorScreen } from '@/components/crm/lainnya/simulator/simulator-screen'
 import { TemplatesScreen } from '@/components/crm/lainnya/templates/templates-screen'
 
@@ -18,6 +19,7 @@ export default async function LainnyaPage({ params }: { params: Promise<{ slug?:
   if (!item) notFound()
   if (item.slug === 'template') return <TemplatesScreen />
   if (item.slug === 'aturan-kategori') return <RulesScreen />
+  if (item.slug === 'pengaturan') return <SettingsScreen />
   if (item.slug === 'simulator') return <SimulatorScreen />
   return (
     <ComingSoon
