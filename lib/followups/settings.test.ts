@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { formatDays, normalizeTime, parseDaysInput, planSettingsUpdate } from "./settings"
+import { addDay, formatDays, normalizeTime, planSettingsUpdate, removeDay } from "./settings"
 
 describe("normalizeTime", () => {
   it("HH:MM dan HH:MM:SS (bentuk kolom `time` Postgres) → HH:MM", () => {
@@ -16,17 +16,43 @@ describe("normalizeTime", () => {
   })
 })
 
-describe("parseDaysInput", () => {
-  it("pisah koma, spasi, atau baris baru", () => {
-    expect(parseDaysInput("3, 5,7")).toEqual({ days: [3, 5, 7], invalid: [] })
-    expect(parseDaysInput("3 5 7")).toEqual({ days: [3, 5, 7], invalid: [] })
-    expect(parseDaysInput("3\n5\n7")).toEqual({ days: [3, 5, 7], invalid: [] })
+describe("addDay", () => {
+  it("menambah dan mengurutkan naik", () => {
+    expect(addDay([3, 7], "5")).toEqual({ ok: true, days: [3, 5, 7] })
+    expect(addDay([], " 2 ")).toEqual({ ok: true, days: [2] })
   })
-  it("kosong → daftar kosong", () => {
-    expect(parseDaysInput("  , ")).toEqual({ days: [], invalid: [] })
+  it("kosong → minta ketik angka", () => {
+    expect(addDay([3], "  ")).toMatchObject({ ok: false, message: "Ketik angka hari dulu." })
   })
-  it("bukan bilangan bulat dikumpulkan sebagai tidak valid", () => {
-    expect(parseDaysInput("3, x, 5.5, -2, 7")).toEqual({ days: [3, 7], invalid: ["x", "5.5", "-2"] })
+  it("bukan bilangan bulat ditolak (koma, titik, minus, huruf)", () => {
+    for (const bad of ["2,4", "2.5", "-1", "x", "2 4"]) {
+      expect(addDay([3], bad)).toMatchObject({ ok: false, message: "Hari harus berupa angka bulat." })
+    }
+  })
+  it("di luar 1–60 ditolak; 1 dan 60 boleh", () => {
+    expect(addDay([3], "0")).toMatchObject({ ok: false, message: "Hari harus antara 1 dan 60." })
+    expect(addDay([3], "61")).toMatchObject({ ok: false, message: "Hari harus antara 1 dan 60." })
+    expect(addDay([3], "1")).toEqual({ ok: true, days: [1, 3] })
+    expect(addDay([3], "60")).toEqual({ ok: true, days: [3, 60] })
+  })
+  it("angka berawalan nol dibaca biasa (05 = 5)", () => {
+    expect(addDay([3], "05")).toEqual({ ok: true, days: [3, 5] })
+  })
+  it("duplikat ditolak dengan pesan jelas", () => {
+    expect(addDay([3, 5, 7], "5")).toMatchObject({ ok: false, message: "Hari ke-5 sudah ada." })
+  })
+  it("sudah 10 hari → ditolak", () => {
+    const ten = Array.from({ length: 10 }, (_, i) => i + 1)
+    expect(addDay(ten, "20")).toMatchObject({ ok: false, message: "Maksimal 10 hari." })
+  })
+})
+
+describe("removeDay", () => {
+  it("membuang satu hari, sisanya tetap urut", () => {
+    expect(removeDay([3, 5, 7], 5)).toEqual([3, 7])
+  })
+  it("hari yang tidak ada → daftar tetap", () => {
+    expect(removeDay([3, 5], 9)).toEqual([3, 5])
   })
 })
 

@@ -21,15 +21,26 @@ export function normalizeTime(value: unknown): string | null {
   return m ? `${m[1]}:${m[2]}` : null
 }
 
-/** Teks isian "3, 5 7" → hari-hari yang valid sebagai bilangan bulat + token yang bukan bilangan bulat. */
-export function parseDaysInput(text: string): { days: number[]; invalid: string[] } {
-  const days: number[] = []
-  const invalid: string[] = []
-  for (const token of text.split(/[\s,]+/).filter(Boolean)) {
-    if (/^\d+$/.test(token)) days.push(Number(token))
-    else invalid.push(token)
+/**
+ * Tambah satu hari dari input angka (Sesi 9h revisi: chip + "+ Tambah", karena numpad HP tidak punya koma).
+ * Hasil selalu urut naik & tanpa duplikat; ditolak dengan pesan jelas bila tidak valid.
+ */
+export function addDay(days: readonly number[], raw: string): { ok: true; days: number[] } | { ok: false; message: string } {
+  const text = raw.trim()
+  if (text === "") return { ok: false, message: "Ketik angka hari dulu." }
+  if (!/^\d+$/.test(text)) return { ok: false, message: "Hari harus berupa angka bulat." }
+  const day = Number(text)
+  if (day < 1 || day > MAX_FOLLOWUP_DAY_VALUE) {
+    return { ok: false, message: `Hari harus antara 1 dan ${MAX_FOLLOWUP_DAY_VALUE}.` }
   }
-  return { days, invalid }
+  if (days.includes(day)) return { ok: false, message: `Hari ke-${day} sudah ada.` }
+  if (days.length >= MAX_FOLLOWUP_DAYS) return { ok: false, message: `Maksimal ${MAX_FOLLOWUP_DAYS} hari.` }
+  return { ok: true, days: [...days, day].sort((a, b) => a - b) }
+}
+
+/** Buang satu hari (tombol × di chip). */
+export function removeDay(days: readonly number[], day: number): number[] {
+  return days.filter((d) => d !== day)
 }
 
 export const formatDays = (days: readonly number[]): string => days.join(", ")

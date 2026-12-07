@@ -1,19 +1,20 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { CheckCircle2, Loader2 } from 'lucide-react'
+import { CheckCircle2, Loader2, Plus, X } from 'lucide-react'
 import { AppTopBar } from '@/components/crm/app-top-bar'
 import { ErrorState } from '@/components/crm/state-views'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DEFAULT_FOLLOWUP_TIME } from '@/lib/followups/jakarta'
 import {
+  addDay,
   formatDays,
   MAX_FOLLOWUP_DAYS,
   MAX_FOLLOWUP_DAY_VALUE,
   normalizeTime,
-  parseDaysInput,
   planSettingsUpdate,
+  removeDay,
   type FollowupSettings,
 } from '@/lib/followups/settings'
 import { createInFlightGuard } from '@/lib/inFlightGuard'
@@ -26,29 +27,33 @@ const inputCls =
   'h-12 w-full rounded-xl border border-input bg-background px-4 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/40'
 
 function SettingsForm({ initial, onSaved }: { initial: FollowupSettings; onSaved: () => Promise<void> }) {
-  const [daysText, setDaysText] = useState(() => formatDays(initial.followup_days))
+  const [days, setDays] = useState<number[]>(() => [...initial.followup_days])
+  const [dayInput, setDayInput] = useState('')
+  const [dayError, setDayError] = useState<string | null>(null)
   const [time, setTime] = useState(initial.followup_time)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const guard = useRef(createInFlightGuard())
 
-  const { days, invalid } = parseDaysInput(daysText)
   const normalizedTime = normalizeTime(time)
-  // Hasil rencana yang sama dengan server → tombol Simpan hanya aktif bila valid dan ada perubahan.
-  const plan =
-    invalid.length > 0 || normalizedTime === null
-      ? null
-      : planSettingsUpdate(initial, { followup_days: days, followup_time: normalizedTime })
+  // Rencana yang sama dengan server → Simpan hanya aktif bila valid dan ada perubahan (daftar kosong = tidak valid).
+  const plan = normalizedTime === null ? null : planSettingsUpdate(initial, { followup_days: days, followup_time: normalizedTime })
   const problem =
-    invalid.length > 0
-      ? `Hari harus berupa angka. Tidak valid: ${invalid.join(', ')}`
-      : plan && !plan.ok && plan.code !== 'no_change'
-        ? plan.message
-        : normalizedTime === null
-          ? 'Isi jam pengingat.'
-          : null
+    plan && !plan.ok && plan.code !== 'no_change' ? plan.message : normalizedTime === null ? 'Isi jam pengingat.' : null
   const canSave = plan?.ok === true
+
+  const tryAddDay = () => {
+    const res = addDay(days, dayInput)
+    if (!res.ok) {
+      setDayError(res.message)
+      return
+    }
+    setDays(res.days)
+    setDayInput('')
+    setDayError(null)
+    setSaved(false)
+  }
 
   const save = () => {
     if (!plan?.ok) return
@@ -87,29 +92,67 @@ function SettingsForm({ initial, onSaved }: { initial: FollowupSettings; onSaved
           mengingatkan, tidak mengirim pesan.
         </p>
 
-        <label htmlFor="set-days" className="mt-4 block font-semibold">
-          Hari ke-
-        </label>
-        <p className="text-sm text-muted-foreground">
-          Pisahkan dengan koma. Contoh: 3, 5, 7 (maks. {MAX_FOLLOWUP_DAYS} hari, angka 1–{MAX_FOLLOWUP_DAY_VALUE}).
-        </p>
-        <input
-          id="set-days"
-          inputMode="numeric"
-          autoComplete="off"
-          value={daysText}
-          aria-invalid={invalid.length > 0}
-          onChange={(e) => {
-            setDaysText(e.target.value)
-            setSaved(false)
-          }}
-          className={`${inputCls} mt-2`}
-        />
-        {invalid.length === 0 && days.length > 0 && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            Pengingat di hari ke-{formatDays([...new Set(days)].sort((a, b) => a - b))}
+        <fieldset className="mt-4">
+          <legend className="font-semibold">Hari ke-</legend>
+          <p className="text-sm text-muted-foreground">
+            Maks. {MAX_FOLLOWUP_DAYS} hari, angka 1–{MAX_FOLLOWUP_DAY_VALUE}. Ketuk × untuk menghapus.
           </p>
-        )}
+          <ul className="mt-2 flex flex-wrap gap-2" aria-label="Hari follow-up">
+            {days.length === 0 && <li className="text-sm text-muted-foreground">Belum ada hari.</li>}
+            {days.map((d) => (
+              <li key={d} className="flex h-12 items-center rounded-full border-2 border-primary bg-primary-soft pl-4 font-semibold">
+                Hari ke-{d}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDays((prev) => removeDay(prev, d))
+                    setSaved(false)
+                  }}
+                  aria-label={`Hapus hari ke-${d}`}
+                  className="ml-1 flex size-11 items-center justify-center rounded-full hover:bg-primary/15"
+                >
+                  <X className="size-5" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex gap-2">
+            <input
+              id="set-day-new"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
+              maxLength={2}
+              placeholder="Contoh: 10"
+              aria-label="Hari baru"
+              aria-invalid={dayError !== null}
+              aria-describedby={dayError ? 'set-day-err' : undefined}
+              value={dayInput}
+              onChange={(e) => {
+                setDayInput(e.target.value)
+                setDayError(null)
+              }}
+              onKeyDown={(e) => {
+                // Enter = tambah hari (bukan simpan form)
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  tryAddDay()
+                }
+              }}
+              className={`${inputCls} flex-1 ${dayError ? 'border-destructive' : ''}`}
+            />
+            <Button type="button" variant="outline" size="xl" onClick={tryAddDay}>
+              <Plus aria-hidden />
+              Tambah
+            </Button>
+          </div>
+          {dayError && (
+            <p id="set-day-err" role="alert" className="mt-1 text-sm font-medium text-destructive">
+              {dayError}
+            </p>
+          )}
+        </fieldset>
 
         <label htmlFor="set-time" className="mt-4 block font-semibold">
           Jam pengingat
@@ -159,12 +202,14 @@ function SettingsForm({ initial, onSaved }: { initial: FollowupSettings; onSaved
         className="w-full"
         disabled={pending || usingDefault}
         onClick={() => {
-          setDaysText(formatDays(DEFAULT_DAYS))
+          setDays([...DEFAULT_DAYS])
+          setDayInput('')
+          setDayError(null)
           setTime(DEFAULT_FOLLOWUP_TIME)
           setSaved(false)
         }}
       >
-        Pakai bawaan (3, 5, 7 · 09:00)
+        Kembalikan ke default (3, 5, 7 · 09:00)
       </Button>
     </form>
   )
