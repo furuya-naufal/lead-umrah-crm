@@ -545,3 +545,10 @@ Keputusan yang muncul saat Sesi 1–3 dikerjakan di Claude Code dan disetujui us
 - **Corong penjualan:** kartu di atas papan, dihitung di klien dari lead yang dimuat. `GET /api/stats/funnel` (Should) **tidak dibuat**.
 - **Keterbatasan:** tidak ada urut ulang manual dalam kolom; semua lead dimuat sekaligus (tanpa paginasi).
 
+### 7i. Rekap (Sesi 8, 7 Des)
+- **Tabel Rekap** (READ langsung lewat RLS, hanya baca): 1 query `leads` + `packages(nama)` dan 1 query `packages` untuk opsi filter. 11 kolom sesuai sheet recap: No (**dihitung saat tampil**, bukan disimpan), Nama, No Telp, Tanggal Masuk, Jenis Paket, Jumlah Pax, Daerah, Sumber, Kategori, Prioritas, Keterangan (`lib/rekap.ts`: `toRekapRow`, `buildRekap`). Terbaru di atas; **Closing/Batal tetap tampil**.
+- **Tampilan HP (390px):** tabel geser horizontal, kolom Nama sticky; tap baris → Chat; kolom kosong "—"; badge "otomatis" berupa titik kecil + legenda (dari `field_sources`, hanya sel terisi bersumber `auto`).
+- **Filter** (`filterRekap`, digabung AND): Kategori, Tahap, Jenis Paket (+ "Belum ada paket"), Sumber, Tanggal Masuk Dari–Sampai (**hari WIB, inklusif**), cari nama/nomor (`matchesNameOrPhone`, 08… = 62…, dipakai bersama "Tambah follow-up"). Hitungan "N dari M". Dari > Sampai → pesan + hasil kosong.
+- **PERUBAHAN DESAIN #24 (keputusan user, 7 Des):** `GET /api/leads/export` **tidak dibuat**. Export CSV dibuat **di browser dari baris hasil filter yang sudah dimuat** (`lib/rekapCsv.ts` → `buildCsv`, fungsi murni + test). Alasan: hasil ekspor persis sama dengan layar, tanpa route tambahan, tanpa dua tempat logika filter yang bisa berbeda; semua READ lewat RLS. 11 kolom sama dengan tabel; BOM UTF-8; nomor telepon dibungkus agar Excel tidak mengubahnya jadi angka ilmiah; sel berawalan `=` `+` `-` `@` diberi pengaman CSV injection (Nama/Keterangan berasal dari chat orang lain).
+- **Keterbatasan:** header tabel tidak menempel saat digulir vertikal; semua lead dimuat sekaligus (tanpa paginasi).
+
