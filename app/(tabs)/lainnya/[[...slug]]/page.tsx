@@ -3,6 +3,7 @@ import { Ellipsis } from 'lucide-react'
 import { ComingSoon } from '@/components/crm/coming-soon'
 import { LainnyaScreen } from '@/components/crm/lainnya/lainnya-screen'
 import { findMenuItem } from '@/components/crm/lainnya/menu'
+import { RulesScreen } from '@/components/crm/lainnya/aturan/rules-screen'
 import { SimulatorScreen } from '@/components/crm/lainnya/simulator/simulator-screen'
 import { TemplatesScreen } from '@/components/crm/lainnya/templates/templates-screen'
 
@@ -16,6 +17,7 @@ export default async function LainnyaPage({ params }: { params: Promise<{ slug?:
   const item = slug.length === 1 ? findMenuItem(slug[0]) : undefined
   if (!item) notFound()
   if (item.slug === 'template') return <TemplatesScreen />
+  if (item.slug === 'aturan-kategori') return <RulesScreen />
   if (item.slug === 'simulator') return <SimulatorScreen />
   return (
     <ComingSoon

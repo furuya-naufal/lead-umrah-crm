@@ -21,7 +21,7 @@ type Fail = { ok: false; message: string }
 const squash = (s: string) => s.trim().replace(/\s+/g, " ")
 
 /** Rapikan daftar keyword: trim, spasi ganda → satu, buang kosong & duplikat (tanpa peduli huruf besar/kecil). */
-function cleanKeywords(list: readonly string[]): string[] {
+export function cleanKeywords(list: readonly string[]): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   for (const raw of list) {
