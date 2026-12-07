@@ -214,11 +214,11 @@ begin
      '{Harga,Fasilitas}', 'lansia', 'Butuh pendamping khusus lansia', 'Negosiasi',
      '{"nama":"auto","package_id":"auto","jumlah_pax":"auto","prioritas":"auto","request_khusus":"auto","daerah":"manual","keterangan":"manual"}', true),
   -- 23 · COLD · Baru · pesan suara (voice note)
-  (l[23], v_uid, v_wa, 'Dimas Anggara', '6281200000023', tm[23], tm[23], null, null, null, 'Meta Ads',
+  (l[23], v_uid, v_wa, 'Dimas Saputra', '6281200000023', tm[23], tm[23], null, null, null, 'Meta Ads',
      'COLD', false, 'COLD: Jenis Paket, Jumlah Pax belum ada', null, null,
      '{}', null, null, 'Baru', '{"nama":"auto"}', true),
   -- 24 · WARM · Closing
-  (l[24], v_uid, v_wa, 'Citra Kirana', '6281200000024', tm[24], tm[24], p_turkey, 2, 'Jakarta Utara', 'Meta Ads',
+  (l[24], v_uid, v_wa, 'Citra Anggraini', '6281200000024', tm[24], tm[24], p_turkey, 2, 'Jakarta Utara', 'Meta Ads',
      'WARM', false, c_warm, null, null,
      '{Jadwal}', null, 'Sudah lunas, dokumen diproses', 'Closing',
      '{"nama":"auto","package_id":"auto","jumlah_pax":"auto","prioritas":"auto","daerah":"manual","keterangan":"manual"}', true),
