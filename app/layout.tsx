@@ -15,11 +15,15 @@ export const metadata: Metadata = {
   description:
     'CRM WhatsApp untuk agen Umrah: kelola calon jamaah, balas lebih cepat dengan Saran Balasan, dan pantau follow-up harian.',
   applicationName: 'Umrah Lead CRM',
-  generator: 'v0.app',
   appleWebApp: { capable: true, title: 'Umrah CRM', statusBarStyle: 'default' },
+  // Favicon tab browser: SVG (tajam di semua ukuran) + PNG cadangan.
+  // Manifest (app/manifest.ts) otomatis ditautkan oleh Next.js.
   icons: {
-    icon: '/icons/icon-512.png',
-    apple: '/icons/icon-512.png',
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: { url: '/icons/apple-touch-icon.png', sizes: '180x180' },
   },
 }
 
