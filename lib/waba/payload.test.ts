@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 
-import { buildSimulatedPayload, normalizePhone, parseInboundPayload, type SimulatedMessageInput } from "./payload"
+import {
+  buildSimulatedPayload,
+  buildSimulatedStatusPayload,
+  normalizePhone,
+  parseInboundPayload,
+  type SimulatedMessageInput,
+} from "./payload"
 
 const sim = (over: Partial<SimulatedMessageInput> = {}): SimulatedMessageInput => ({
   phoneNumberId: "SANDBOX-PNID",
@@ -149,5 +155,43 @@ describe("parseInboundPayload", () => {
     p.entry[0].changes[0].value.messages.push({ id: "tanpa-from" })
     const r = parseInboundPayload(p)
     expect(r.ok && r.messages.map((m) => m.waMessageId)).toEqual(["wamid.SIM_1"])
+  })
+})
+
+describe("buildSimulatedStatusPayload — format Meta statuses[] (Sesi 10b)", () => {
+  const input = {
+    phoneNumberId: "SANDBOX-PNID",
+    displayPhone: "6281100000000",
+    wabaId: "SANDBOX-WABA",
+    recipient: "6281234567890",
+    waMessageId: "wamid.SIM_OUT_1",
+    status: "delivered" as const,
+    at: new Date("2026-12-06T02:00:05.900Z"),
+  }
+
+  it("bentuk payload sama dengan webhook Meta (tanpa messages/contacts)", () => {
+    expect(buildSimulatedStatusPayload(input)).toEqual({
+      object: "whatsapp_business_account",
+      entry: [{
+        id: "SANDBOX-WABA",
+        changes: [{
+          field: "messages",
+          value: {
+            messaging_product: "whatsapp",
+            metadata: { display_phone_number: "6281100000000", phone_number_id: "SANDBOX-PNID" },
+            statuses: [{ id: "wamid.SIM_OUT_1", status: "delivered", timestamp: "1796522405", recipient_id: "6281234567890" }],
+          },
+        }],
+      }],
+    })
+  })
+
+  it.each(["delivered", "read"] as const)("dibaca parseInboundPayload yang sama → status %s", (status) => {
+    const r = parseInboundPayload(buildSimulatedStatusPayload({ ...input, status }))
+    expect(r).toEqual({
+      ok: true,
+      messages: [],
+      statuses: [{ phoneNumberId: "SANDBOX-PNID", waMessageId: "wamid.SIM_OUT_1", status, at: "2026-12-06T02:00:05.000Z" }],
+    })
   })
 })

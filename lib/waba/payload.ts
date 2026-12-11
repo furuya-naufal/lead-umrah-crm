@@ -230,3 +230,50 @@ export function buildSimulatedPayload(input: SimulatedMessageInput): MetaWebhook
     ],
   }
 }
+
+export type SimulatedStatusInput = {
+  /** Akun WABA pengirim (wa_accounts milik agen). */
+  phoneNumberId: string
+  displayPhone: string
+  wabaId: string
+  /** Nomor calon jamaah penerima, sudah 62xxx. */
+  recipient: string
+  /** wa_message_id pesan keluar yang statusnya berubah. */
+  waMessageId: string
+  status: "delivered" | "read"
+  /** Disuntikkan dari luar supaya fungsi tetap murni. */
+  at: Date
+}
+
+/**
+ * Buat payload webhook `statuses[]` dengan format Meta yang persis sama (Sesi 10b).
+ * Dipakai mode mock untuk centang delivered/read palsu; dibaca lewat parseInboundPayload
+ * yang sama dengan webhook asli (aturan 4).
+ */
+export function buildSimulatedStatusPayload(input: SimulatedStatusInput): MetaWebhookPayload {
+  return {
+    object: "whatsapp_business_account",
+    entry: [
+      {
+        id: input.wabaId,
+        changes: [
+          {
+            field: "messages",
+            value: {
+              messaging_product: "whatsapp",
+              metadata: { display_phone_number: input.displayPhone, phone_number_id: input.phoneNumberId },
+              statuses: [
+                {
+                  id: input.waMessageId,
+                  status: input.status,
+                  timestamp: String(Math.floor(input.at.getTime() / 1000)),
+                  recipient_id: input.recipient,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  }
+}
