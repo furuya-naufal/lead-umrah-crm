@@ -427,6 +427,8 @@ Tidak ada fuzzy/typo matching di versi utama → disebut sebagai saran pengemban
 
 Dijalankan sebagai Vitest + skrip `pnpm eval` yang mencetak tabel metrik → langsung dipakai di BAB 4.
 
+> **Tambahan (RQ3):** pembanding V3 = LLM (Gemini API tier gratis) lewat skrip offline `pnpm eval:llm` pada set uji yang sama. Metode lengkap: bagian **7l**.
+
 ### 5g. Perubahan kecil ERD akibat bagian ini
 - `packages.keywords text[]` (alias paket untuk ekstraksi).
 - `leads.kategori_saran_dismissed bool default false`.
@@ -576,3 +578,13 @@ Keputusan yang muncul saat Sesi 1–3 dikerjakan di Claude Code dan disetujui us
 - **Bukti di Vercel (14 Des, deploy `78317f4`, `sin1`):** 3 balasan dari akun demo → ketiganya `read` di DB; log `status simulasi … updated → updated` 3×, selesai ±5,4–5,7 dtk setelah pesan tersimpan; 0 log error/warning. Di HP centang berubah sendiri tanpa refresh.
 - **Functional testing:** `docs/functional-testing.md` — 97 kasus di 16 modul (AUTH, IN, CHAT, SR, KAT, DATA, LEAD, FU, PIPE, REKAP, TPL, RULE, SET, PKG, PWA, DEMO), **44 P1 wajib dites** + 53 P2, ID unik `MODUL-NN` yang tidak pernah dipakai ulang, ringkasan per modul, dan **jejak Aturan 1–10 → ID kasus** (A6 & A10 dibuktikan lewat unit test / dokumen, bukan black-box).
 - **Keterbatasan:** (1) tanpa mode offline; (2) status palsu selalu berakhir "dibaca" (simulasi tampilan, bukan perilaku calon jamaah); (3) jika function Vercel berhenti sebelum `after()` selesai, pesan tetap tersimpan tetapi centang tertinggal di ✓ (tanpa percobaan ulang); (4) lead asli di mode mock tetap berhenti di ✓ (status palsu hanya untuk lead simulasi).
+
+### 7l. Evaluasi LLM V3 — `pnpm eval:llm` (keputusan 14 Des, dikerjakan Sesi 12)
+- **Keputusan user (14 Des):** V3 memakai **Gemini API tier gratis**, bukan Claude API. **RQ3 tidak berubah:** membandingkan matcher rule-based V1 (exact) dan V2 (suffix stripping) dengan LLM V3 pada **set uji dummy yang sama** (`eval/smart-reply/`, dibekukan, cek SHA-256), metrik P/R/F1 top-1 · Hit@3 · FP pada "none" (fungsi metrik yang sama dengan `pnpm eval`) + latensi + biaya.
+- **Skrip offline di laptop**, tidak masuk aplikasi dan tidak di Vercel. Kunci `GEMINI_API_KEY` hanya di `.env.local` (tidak di-commit, tidak dicetak).
+- **Model:** model **stabil** (bukan preview/eksperimental) yang tersedia di tier gratis; **model ID persis dan tanggal akses dicatat** di output & BAB 4. Dipilih saat Sesi 12 setelah membaca dokumentasi resmi Gemini API.
+- **Pengaturan:** **temperature 0**, **zero-shot** (tanpa contoh). **Prompt identik** untuk semua pesan (daftar template + pesan → jawab maks 3 template atau "none"), **disimpan sebagai file di `eval/`** dan ikut di-commit supaya bisa diaudit/diulang.
+- **Privasi:** hanya **data dummy** yang dikirim, karena data di tier gratis dapat dipakai Google untuk perbaikan produk (aturan 5).
+- **Biaya:** dilaporkan dua angka: **biaya aktual $0** (tier gratis) dan **estimasi biaya** = jumlah token input/output (dari metadata respons API) × harga tier berbayar model yang sama; sumber & tanggal harga dicatat.
+- **Latensi:** diukur per panggilan (request → respons). **Waktu tunggu karena rate limit** (jeda antar-request, antre, coba ulang setelah 429) **tidak dihitung** sebagai latensi.
+- **Implementasi (rencana):** utamakan **`fetch` REST tanpa dependency baru**; parsing jawaban LLM sebagai fungsi murni + unit test (aturan 6); hasil dibandingkan berdampingan dengan V1/V2 dalam satu tabel.

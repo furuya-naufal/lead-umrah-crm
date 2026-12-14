@@ -32,7 +32,7 @@ Live: https://lead-umrah-crm.vercel.app (auto-deploy dari `main`).
 | `DEMO_EMAIL`, `DEMO_PASSWORD` | **Hanya laptop** untuk skrip `pnpm demo:reset` (akun demo SUS). Password hanya di `.env.local`: tidak di-commit, tidak di Vercel, tidak ditulis di repo/chat, tidak dicetak skrip |
 | `WABA_MODE` | `mock` (default) atau `live` |
 | `WABA_TOKEN`, `WABA_PHONE_NUMBER_ID`, `WABA_APP_SECRET`, `WABA_VERIFY_TOKEN` | Hanya untuk mode `live` (opsional) |
-| `ANTHROPIC_API_KEY` | Hanya untuk skrip `pnpm eval:llm` di laptop (**wajib untuk Sesi 12**, siap sebelum 15 Des; tidak di-commit, tidak di Vercel) |
+| `GEMINI_API_KEY` | Hanya untuk skrip `pnpm eval:llm` di laptop (**wajib untuk Sesi 12**, Gemini API tier gratis). **Hanya di `.env.local`**: tidak di-commit, tidak di Vercel, tidak ditulis di repo/chat, tidak dicetak skrip. (Menggantikan `ANTHROPIC_API_KEY`, keputusan 14 Des) |
 
 ## Aturan yang TIDAK boleh dilanggar
 1. **Sistem tidak pernah mengirim pesan sendiri.** Semua pesan keluar hanya terjadi saat agen menekan **Kirim**. Tidak ada chatbot, auto-reply, atau broadcast.
@@ -85,7 +85,7 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
 9. **Lainnya:** Template Smart Reply (CRUD + "Coba pesan"), Aturan Kategori, Pengaturan (hari & jam follow-up), Jenis Paket, halaman Simulator (untuk peneliti), Profil, tambah lead manual, seed demo ±25 lead, skrip `pnpm demo:reset` (bukan tombol).
 10. **PWA & polish:** manifest + ikon, cek di HP, checklist functional testing.
 11. **Evaluasi:** `pnpm eval` → tabel metrik (unit test rule engine, precision/recall/F1 + hit@3 matcher, ablation exact vs suffix stripping, akurasi ekstraksi).
-12. **eval:llm (WAJIB — RQ3 skripsi, 15–17 Des):** skrip offline `pnpm eval:llm` — membandingkan matcher rule-based (V1 exact, V2 suffix stripping) dengan LLM (V3, Claude API) pada set uji dummy yang sama; metrik P/R/F1/Hit@3 + latensi + biaya. **Tidak masuk app.** `ANTHROPIC_API_KEY` hanya di `.env.local` (tidak di-commit, tidak di Vercel); yang dikirim ke API hanya data dummy.
+12. **eval:llm (WAJIB — RQ3 skripsi, 15–17 Des):** skrip offline `pnpm eval:llm` — membandingkan matcher rule-based (V1 exact, V2 suffix stripping) dengan LLM (V3, **Gemini API tier gratis**, keputusan 14 Des) pada set uji dummy yang sama; metrik P/R/F1/Hit@3 + latensi + biaya (aktual $0 + estimasi tarif berbayar). **Tidak masuk app.** `GEMINI_API_KEY` hanya di `.env.local` (tidak di-commit, tidak di Vercel); yang dikirim ke API **hanya data dummy**. Detail metode: `docs/system-design.md` bagian 7l. Mulai sesi: baca dokumentasi resmi Gemini API dulu; utamakan `fetch` REST tanpa dependency baru; pilih model **stabil** yang tersedia di tier gratis.
 - Should (jika waktu cukup): webhook Meta mode `live`, dashboard funnel.
 
 **Target:** semua fitur Must selesai **14 Des 2026**; testing 15–17 Des; SUS 18–23 Des.
@@ -162,7 +162,7 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
   - [ ] 10d. Polish dari tes HP — **dikerjakan setelah user menjalankan 44 kasus P1** (15 Des); kasus gagal dicatat di tabel "Kasus gagal & tindak lanjut" `docs/functional-testing.md`
   - [x] 10e. Dokumen: Progress ini + bagian **7k** di `docs/system-design.md` (manifest/ikon, perubahan desain tanpa service worker, centang palsu via `after()` + aturan status, bukti Vercel, functional testing, keterbatasan); tabel status bagian 7 → Sesi 1–10; baris tech stack ditandai revisi (14 Des 2026)
 - [ ] 11. Evaluasi
-- [ ] 12. eval:llm (WAJIB, RQ3)
+- [ ] 12. eval:llm (WAJIB, RQ3) — V3 = Gemini API tier gratis (keputusan 14 Des, lihat 7l)
 
 ## Kalau ada keputusan baru
 Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke ATHENA (asisten skripsi di claude.ai) supaya dokumen project ikut ter-update.
@@ -305,3 +305,12 @@ Tulis di bagian ini dengan tanggal, lalu ingatkan user untuk menyampaikannya ke 
 - Status pesan **hanya naik** (sent → delivered → read, boleh lompat sent → read); `failed` hanya dari `sent` dan final; pesan masuk tidak pernah diubah. Update bersyarat `status = <lama>` + baca ulang saat balapan.
 - Perubahan status **tidak dicatat di `activities`** (bukan aksi agen, terlalu ramai).
 - **Keterbatasan:** status palsu selalu berakhir "dibaca" (simulasi tampilan, bukan perilaku calon jamaah). Jika function Vercel berhenti sebelum `after()` selesai, pesan tetap tersimpan tetapi centang tertinggal di ✓ (tidak ada percobaan ulang).
+
+**14 Des 2026 (Sesi 12 eval:llm — keputusan user, dokumen saja, belum ada kode):**
+- **V3 (pembanding LLM untuk RQ3) memakai Gemini API tier gratis, BUKAN Claude API.** RQ3 tidak berubah: tetap membandingkan matcher rule-based (V1 exact, V2 suffix stripping) dengan LLM (V3) pada set uji dummy yang sama (P/R/F1/Hit@3 + latensi + biaya).
+- Env: **`GEMINI_API_KEY`** menggantikan `ANTHROPIC_API_KEY`; hanya di `.env.local` laptop (tidak di-commit, tidak di Vercel, tidak dicetak).
+- Metode V3: **model ID persis + tanggal akses dicatat**; **temperature 0**; **zero-shot** (tanpa contoh di prompt); **prompt identik untuk semua pesan, disimpan di `eval/`** (ikut di-commit, bisa diaudit).
+- **Hanya data dummy** yang dikirim: data di tier gratis bisa dipakai Google untuk perbaikan produk.
+- Biaya: **aktual $0** (tier gratis) + **estimasi biaya** = token input/output (dari respons API) × harga tier berbayar model yang sama (sumber & tanggal harga dicatat).
+- Latensi: hanya waktu request → respons satu panggilan; **waktu tunggu rate limit (jeda/antre/coba ulang 429) tidak dihitung** sebagai latensi.
+- Saat Sesi 12: baca dokumentasi resmi Gemini API dulu; utamakan **`fetch` REST tanpa dependency baru**; pilih **model stabil** (bukan preview/eksperimental) yang tersedia di tier gratis.
