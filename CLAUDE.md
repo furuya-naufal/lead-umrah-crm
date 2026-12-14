@@ -159,8 +159,8 @@ Catatan kode v0: `lib/mock-data.ts`, `lib/store.tsx`, `lib/demo-state.ts`, `lib/
   - [x] 10c. `docs/functional-testing.md`: checklist functional testing dengan **ID unik per kasus** (mis. `CHAT-03`), kolom Prioritas **P1 (wajib dites, ±40) / P2**, ringkasan + **tabel jejak Aturan 1–10 → ID kasus**
     - [x] 10c-1. Kerangka (lingkungan uji, cara baca, aturan ID tidak dipakai ulang) + modul AUTH, IN, CHAT, SR, KAT, DATA, LEAD = **48 kasus (27 P1, 21 P2)** + ringkasan & jejak aturan (sementara). Hasil yang diharapkan dicek ke kode/seed: label UI, template seed (Harga paket/Jadwal/Kota), proxy 401 "Harus login", Saran HOT hanya untuk lead WARM (14 Des 2026)
     - [x] 10c-2. Modul FU, PIPE, REKAP, TPL, RULE, SET, PKG, PWA, DEMO (+49 kasus) → **total 97 kasus, 44 P1, 53 P2** di 16 modul; ringkasan final per modul; **jejak Aturan A1–A10 → ID kasus** lengkap (A6 & A10 dibuktikan lewat unit test / dokumen, bukan functional). Dicek otomatis: tidak ada ID ganda, semua ID di jejak ada. Hasil yang diharapkan dicek ke kode (11 kolom Rekap = kolom CSV, pesan validasi hari, label Hari Ini/Pipeline/Template/Paket, prompt `pnpm demo:reset`) (14 Des 2026)
-  - [ ] 10d. Polish dari tes HP
-  - [ ] 10e. Dokumen: Progress ini + bagian 7k di `docs/system-design.md`
+  - [ ] 10d. Polish dari tes HP — **dikerjakan setelah user menjalankan 44 kasus P1** (15 Des); kasus gagal dicatat di tabel "Kasus gagal & tindak lanjut" `docs/functional-testing.md`
+  - [x] 10e. Dokumen: Progress ini + bagian **7k** di `docs/system-design.md` (manifest/ikon, perubahan desain tanpa service worker, centang palsu via `after()` + aturan status, bukti Vercel, functional testing, keterbatasan); tabel status bagian 7 → Sesi 1–10; baris tech stack ditandai revisi (14 Des 2026)
 - [ ] 11. Evaluasi
 - [ ] 12. eval:llm (WAJIB, RQ3)
 

@@ -10,7 +10,7 @@
 | 4 | Daftar API endpoint | ✅ Draft (2 Des 2026) |
 | 5 | Rule engine COLD/WARM/HOT + keyword matcher Smart Reply | ✅ Final (2 Des 2026) |
 | 6 | CLAUDE.md baru untuk repo Web App | ✅ Ada di repo (2 Des 2026) |
-| 7 | Revisi implementasi (Sesi 1–5) | ✅ 4–6 Des 2026 — **bagian 7 menang jika bertentangan dengan bagian 1–5** |
+| 7 | Revisi implementasi (Sesi 1–10) | ✅ 4–14 Des 2026 — **bagian 7 menang jika bertentangan dengan bagian 1–5** |
 
 ---
 
@@ -18,7 +18,7 @@
 
 | Lapisan | Pilihan | Alasan |
 |---|---|---|
-| Frontend | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui; PWA via manifest + service worker | Standar industri, komponen UI siap pakai, satu bahasa (TS) di semua lapisan. Output v0.app memakai stack yang sama, jadi bisa langsung dipakai. |
+| Frontend | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui; PWA via manifest + service worker (**revisi 7k: tanpa service worker**) | Standar industri, komponen UI siap pakai, satu bahasa (TS) di semua lapisan. Output v0.app memakai stack yang sama, jadi bisa langsung dipakai. |
 | Backend | Next.js Route Handlers di Vercel (webhook WABA, kirim pesan, simulator, reset demo) | Satu repo, tanpa server terpisah. |
 | Logika inti | Rule engine + keyword matcher sebagai modul TypeScript murni di `/lib`, dites pakai Vitest | Bisa dites tanpa UI/DB. Precision/recall dan akurasi untuk BAB 4 diukur dari test ini. |
 | Database + Auth | Supabase `lead-umrah-crm` (id `dtatnvbwymzsrfihlsju`, Singapore): Postgres + Auth + RLS + Realtime | Dipakai ulang. Realtime bikin inbox ter-update tanpa refresh. |
@@ -564,3 +564,15 @@ Keputusan yang muncul saat Sesi 1–3 dikerjakan di Claude Code dan disetujui us
 - **Jenis Paket (#22):** `POST /api/packages`, `PATCH /api/packages/:id` (ubah data **atau** `move: up|down`). Nama 2–40 huruf, unik per agen tanpa membedakan huruf besar/kecil (409; constraint UNIQUE DB sebagai pengaman terakhir); alias maks 20 (dipakai `extractFields`). **Tidak ada hapus** (hanya nonaktif): paket nonaktif hilang dari dropdown lead baru dan tidak diisi otomatis oleh ekstraksi (`loadContext` hanya paket aktif), tetapi tetap tampil di lead yang sudah memakainya. Ganti nama ikut ke semua lead (lead menyimpan `package_id`). Menonaktifkan paket aktif terakhir → peringatan di sheet, tanpa dialog.
 - **Tanpa log `activities`** untuk template, aturan, pengaturan, dan paket (tabel terikat ke lead; enum tidak diubah, tanpa migration).
 - **Keterbatasan:** (1) **▲▼ urutan paket = beberapa UPDATE tanpa transaksi**; bila gagal di tengah, urutan bisa setengah berubah, layar selalu `reload()` sehingga sesuai DB; (2) pengaturan follow-up tidak mengubah follow-up yang sudah terjadwal; (3) `profiles.timezone` belum dibaca (tetap Asia/Jakarta); (4) profil dan nomor WA tidak bisa diubah dari aplikasi; (5) `pnpm demo:reset` hanya jalan di laptop dengan `.env.local` yang memuat kredensial akun demo.
+
+### 7k. PWA & polish (Sesi 10, 11–14 Des)
+- **PERUBAHAN DESAIN (bagian 1, keputusan user 7 Des):** PWA **tanpa service worker**. Alasan: saat SUS satu HP dipakai bergantian oleh beberapa responden, jadi tidak boleh ada data lead yang tersimpan di cache HP. Akibatnya **tidak ada mode offline**; aplikasi tetap bisa dipasang ("Add to Home Screen") dan terbuka tanpa address bar.
+- **Manifest:** `app/manifest.ts` (fitur bawaan Next 16 → `/manifest.webmanifest`): nama "Umrah Lead CRM", `short_name` "Umrah CRM", `display: standalone`, `start_url: /`, `lang: id`, `theme_color #0f6b4f`. File manifest & ikon dibiarkan publik oleh `proxy.ts` (tanpa login).
+- **Ikon:** `public/icon.svg` = kotak hijau `#0f6b4f` + huruf "U" putih (menggantikan logo v0). PNG di `public/icons/`: `icon-192`/`icon-512` (sudut membulat, pojok transparan), `maskable-512` & `apple-touch-icon` 180 (hijau penuh sampai tepi; Android/iOS memotong sendiri). Dibuat dengan alat bawaan macOS, tanpa dependency baru; dicek per piksel tanpa latar putih. `metadata.icons` memuat favicon SVG + PNG dan ikon Apple (sebelumnya menunjuk file yang tidak ada). File sisa v0 di `public/` dihapus.
+- **Centang delivered/read palsu (mode mock, desain 3d):** setelah `POST /api/messages/send` menyimpan pesan, `after()` (Next 16) dijadwalkan **hanya jika lead `is_simulated` dan `WABA_MODE=mock`** (`shouldSimulateStatuses`). Respons ke HP tidak menunggu. Alur `lib/messages/simulateStatuses.ts`: jeda 2 dtk → payload Meta `statuses[]` "delivered" (`buildSimulatedStatusPayload`) → `parseInboundPayload` → `processStatuses()`; jeda 3 dtk → "read". Jalur yang sama akan dipakai webhook mode live (#2): cukup memanggil `processStatuses(parsed.statuses, …)`.
+- **Aturan status (`planStatusUpdate`, murni):** status **hanya naik** sent → delivered → read (boleh lompat sent → read); `failed` hanya dari `sent` dan final; pesan masuk (`received`) tidak pernah diubah. `processStatuses` (lewat interface `StatusStore`) memakai **update bersyarat `status = <lama>`**; 0 baris berubah → baca ulang & rencana ulang (maks 3), sehingga update yang datang bersamaan tidak bisa menurunkan status. Error satu status tidak menghentikan yang lain.
+- **Sesi & keamanan:** `after()` memakai **client Supabase sesi agen yang dibuat di awal request** (RLS), bukan service role. Next 16 mengizinkan membaca cookie di dalam `after()` pada Route Handler; menulis cookie setelah respons tidak mungkin, tetapi `setAll` di `lib/supabase/server.ts` sudah aman (try/catch) dan sesi sudah disegarkan `getClaims()` sebelum respons.
+- **Layar Chat:** Realtime UPDATE `messages` memuat ulang centang; cadangan: satu kali muat ulang 8 dtk setelah kirim jika respons berisi `simulated_status: true`. Perubahan status **tidak dicatat di `activities`** (bukan aksi agen).
+- **Bukti di Vercel (14 Des, deploy `78317f4`, `sin1`):** 3 balasan dari akun demo → ketiganya `read` di DB; log `status simulasi … updated → updated` 3×, selesai ±5,4–5,7 dtk setelah pesan tersimpan; 0 log error/warning. Di HP centang berubah sendiri tanpa refresh.
+- **Functional testing:** `docs/functional-testing.md` — 97 kasus di 16 modul (AUTH, IN, CHAT, SR, KAT, DATA, LEAD, FU, PIPE, REKAP, TPL, RULE, SET, PKG, PWA, DEMO), **44 P1 wajib dites** + 53 P2, ID unik `MODUL-NN` yang tidak pernah dipakai ulang, ringkasan per modul, dan **jejak Aturan 1–10 → ID kasus** (A6 & A10 dibuktikan lewat unit test / dokumen, bukan black-box).
+- **Keterbatasan:** (1) tanpa mode offline; (2) status palsu selalu berakhir "dibaca" (simulasi tampilan, bukan perilaku calon jamaah); (3) jika function Vercel berhenti sebelum `after()` selesai, pesan tetap tersimpan tetapi centang tertinggal di ✓ (tanpa percobaan ulang); (4) lead asli di mode mock tetap berhenti di ✓ (status palsu hanya untuk lead simulasi).
