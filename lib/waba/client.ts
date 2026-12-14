@@ -29,7 +29,8 @@ export class MockWabaClient implements WabaClient {
 
   async sendText(input: SendTextInput): Promise<{ waMessageId: string }> {
     if (input.body.trim() === "") throw new Error("Pesan kosong tidak bisa dikirim")
-    // Simulasi status sent → delivered → read ditunda ke Sesi 10 (keputusan 6 Des).
+    // Centang delivered/read palsu TIDAK dibuat di sini: lead simulasi tidak memanggil WabaClient sama
+    // sekali (aturan 4). Statusnya dipalsukan lib/messages/simulateStatuses.ts lewat after() (Sesi 10b).
     return { waMessageId: `wamid.MOCK_${this.newId()}` }
   }
 }

@@ -28,6 +28,12 @@ const SHELL = 'mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-background sh
 //          sejak pesan masuk terakhir → "Buka di WhatsApp" (wa.me). Server tetap mengecek ulang (422).
 // Sesi 5d: banner Saran HOT (Jadikan HOT / Abaikan) + ubah kategori & tahap dari header.
 // Edit Data Lead = 5e.
+// Sesi 10b: lead simulasi → server memalsukan centang delivered/read (±5 dtk) lewat after().
+//           Realtime memuat ulang saat status berubah; sebagai cadangan layar memuat ulang sekali
+//           STATUS_RELOAD_MS setelah kirim (Realtime pernah terlambat, lihat catatan Sesi 5).
+
+/** Lebih lama dari jeda delivered + read di server (2 + 3 dtk) + waktu proses. */
+const STATUS_RELOAD_MS = 8_000
 
 /** Jam yang diperbarui tiap menit, supaya status jendela 24 jam ikut berubah saat chat dibiarkan terbuka. */
 function useMinuteClock(): Date {
@@ -54,6 +60,10 @@ export function ChatScreen({ leadId }: { leadId: string }) {
   const [rejectedFor, setRejectedFor] = useState<string | null | undefined>(undefined)
   const now = useMinuteClock()
 
+  /** Timer reload cadangan untuk centang palsu; dibersihkan saat layar ditutup. */
+  const statusReloadTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(statusReloadTimer.current), [])
+
   const ready = state.status === 'ready' ? state : null
   useMarkRead(leadId, ready?.lead.unreadCount)
   const suggestions = useSuggestions(leadId, ready?.messages.at(-1)?.id ?? null)
@@ -73,6 +83,11 @@ export function ChatScreen({ leadId }: { leadId: string }) {
         if (res.ok) {
           setDraft('')
           setDraftTemplateId(undefined)
+          const sent = (await res.json().catch(() => null)) as { simulated_status?: boolean } | null
+          if (sent?.simulated_status) {
+            clearTimeout(statusReloadTimer.current)
+            statusReloadTimer.current = setTimeout(() => void reload(), STATUS_RELOAD_MS)
+          }
           // Jangan menunggu Realtime: muat ulang sekarang, tombol tetap terkunci sampai selesai.
           await reload()
           return

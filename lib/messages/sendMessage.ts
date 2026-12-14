@@ -63,7 +63,19 @@ export type SendResult =
       code: "empty_body" | "body_too_long" | "not_found" | "outside_window" | "no_wa_account" | "send_failed"
       message: string
     }
-  | { ok: true; messageId: string; waMessageId: string; stageChanged: boolean; templateId: string | null; warnings: string[] }
+  | {
+      ok: true
+      messageId: string
+      waMessageId: string
+      stageChanged: boolean
+      templateId: string | null
+      warnings: string[]
+      /** Untuk centang palsu (Sesi 10b): hanya lead simulasi + mode mock. */
+      isSimulated: boolean
+      /** Nomor calon jamaah (62xxx) & akun WABA lead → dipakai payload status simulasi. */
+      recipient: string
+      waAccountId: string | null
+    }
 
 const MESSAGES = {
   empty_body: "Pesan kosong tidak bisa dikirim",
@@ -143,5 +155,15 @@ export async function sendMessage(input: SendInput, deps: SendDeps): Promise<Sen
     undefined,
   )
 
-  return { ok: true, messageId: saved.id, waMessageId, stageChanged: stageApplied, templateId: template?.id ?? null, warnings }
+  return {
+    ok: true,
+    messageId: saved.id,
+    waMessageId,
+    stageChanged: stageApplied,
+    templateId: template?.id ?? null,
+    warnings,
+    isSimulated: lead.is_simulated,
+    recipient: lead.no_telp,
+    waAccountId: lead.wa_account_id,
+  }
 }

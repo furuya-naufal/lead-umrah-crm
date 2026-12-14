@@ -103,7 +103,8 @@ export async function processInbound(
   const parsed = parseInboundPayload(payload)
   if (!parsed.ok) return { ok: false, error: parsed.error }
 
-  // statuses[] (centang terkirim/dibaca) ditunda ke Sesi 10 (keputusan 6 Des).
+  // statuses[] (centang terkirim/dibaca) diproses terpisah oleh lib/messages/processStatuses.ts (Sesi 10b);
+  // webhook mode live (Should) cukup memanggil processStatuses(parsed.statuses, …).
   const results: MessageOutcome[] = []
   for (const message of parsed.messages) {
     results.push(await processOne(message, options.isSimulated, store))

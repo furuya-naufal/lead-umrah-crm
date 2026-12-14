@@ -62,7 +62,15 @@ describe("sendMessage — lead simulasi (aturan 4)", () => {
   it("tidak pernah menyentuh WabaClient; wamid simulasi; status sent", async () => {
     const { deps, getWaba, sendText, state } = setup()
     const res = await sendMessage({ leadId: "lead-1", body: " Waalaikumsalam {nama} ", templateId: "tpl-1" }, deps)
-    expect(res).toMatchObject({ ok: true, waMessageId: "wamid.SIM_OUT_uuid-1", stageChanged: true })
+    expect(res).toMatchObject({
+      ok: true,
+      waMessageId: "wamid.SIM_OUT_uuid-1",
+      stageChanged: true,
+      // data untuk centang palsu (Sesi 10b)
+      isSimulated: true,
+      recipient: "6281200000001",
+      waAccountId: "wa-1",
+    })
     expect(getWaba).not.toHaveBeenCalled()
     expect(sendText).not.toHaveBeenCalled()
     expect(state.messages[0]).toEqual({
@@ -83,7 +91,7 @@ describe("sendMessage — lead asli", () => {
     const { deps, sendText, state } = setup({ lead: { is_simulated: false } })
     const res = await sendMessage({ leadId: "lead-1", body: "halo" }, deps)
     expect(sendText).toHaveBeenCalledWith({ phoneNumberId: "PNID-1", to: "6281200000001", body: "halo" })
-    expect(res).toMatchObject({ ok: true, waMessageId: "wamid.MOCK_x" })
+    expect(res).toMatchObject({ ok: true, waMessageId: "wamid.MOCK_x", isSimulated: false })
     expect(state.messages[0].is_simulated).toBe(false)
   })
 
