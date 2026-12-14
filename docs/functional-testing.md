@@ -3,7 +3,7 @@
 Checklist pengujian fungsional (black-box) untuk prototype skripsi. Setiap kasus punya **ID unik** yang dirujuk di BAB 4.
 Hasil yang diharapkan ditulis berdasarkan desain (`docs/system-design.md`) dan perilaku kode yang sudah dibangun (Sesi 1–10).
 
-> **Status dokumen:** 10c-1 (AUTH, IN, CHAT, SR, KAT, DATA, LEAD). Modul FU, PIPE, REKAP, TPL, RULE, SET, PKG, PWA, DEMO menyusul di 10c-2.
+> **Status dokumen:** lengkap (10c-1 + 10c-2), 16 modul. Urutan tabel = urutan uji yang disarankan; beberapa kasus memakai lead dari kasus sebelumnya (lihat kolom Prasyarat).
 
 ---
 
@@ -122,11 +122,107 @@ Template seed: **Harga paket** (harga, biaya, berapa, brp) · **Jadwal keberangk
 | LEAD-04 | P2 | Lead manual lengkap → WARM + follow-up 3/5/7 | Login | + Lead → nomor baru, Nama, Jenis Paket, Jumlah Pax 2 → Simpan lead | Kategori **WARM**; kolom yang diisi tanpa tanda OTOMATIS; header Chat menampilkan follow-up terdekat: tanggal 3 hari lagi jam 09:00 · "Hari ke-3" | S9c, A2, A3 | | |
 | LEAD-05 | P1 | Tidak ada hapus lead | Login | Cari tombol hapus lead di Chat, Pipeline, dan Rekap | **Tidak ada** tombol hapus; lead dihentikan lewat tahap **Batal** | **A9** | | |
 
+### FU — Hari Ini & follow-up
+
+Angka seed v2 **tepat pada hari reset**: Terlambat 2 · Hari Ini 7 · Besok 6. Jika diuji di hari lain, angka bisa berbeda (follow-up dihitung dari Tanggal Masuk).
+
+| ID | P | Skenario | Prasyarat | Langkah | Hasil yang diharapkan | Rujukan | Hasil | Catatan |
+|---|---|---|---|---|---|---|---|---|
+| FU-01 | P1 | Daftar follow-up per grup | Baru di-reset (hari yang sama) | Buka tab Hari Ini | Tiga grup **Terlambat (2) / Hari Ini (7) / Besok (6)**; kartu berisi nama, label "Hari ke-N"/"Manual", jam; badge Hari Ini di bottom nav = **9** (Terlambat + Hari Ini, tanpa Besok) | #12, S6c | | |
+| FU-02 | P1 | Selesai | FU-01 | Tap **Selesai** pada satu kartu Hari Ini | Kartu hilang tanpa refresh; badge berkurang 1; tab Aktivitas lead itu mencatat follow-up selesai | #14, S6c | | |
+| FU-03 | P2 | Lewati | FU-01 | Tap **Lewati** pada kartu Terlambat | Kartu hilang; Aktivitas mencatat follow-up dilewati; tidak ada tombol batalkan (final) | #14, S6c | | |
+| FU-04 | P1 | Tambah follow-up manual | Login | Hari Ini → **+ Tambah follow-up** → cari lead → pilih **Besok** → catatan "Kirim brosur (uji)" → **Simpan jadwal** | Kartu baru di grup **Besok**, label "Manual", jam = jam pengaturan (default 09:00) | #13, S6d | | |
+| FU-05 | P2 | Jadwal lampau ditolak | Login | Tambah follow-up → **Pilih tanggal** → isi tanggal kemarin → Simpan jadwal | Ditolak dengan pesan (mis. "Jadwal sudah lewat. Pilih waktu yang akan datang."); tidak ada kartu baru | S6b | | |
+| FU-06 | P1 | Closing/Batal membatalkan follow-up | Lead yang punya follow-up di Hari Ini | Chat lead itu → Ubah tahap → **Batal** → buka Hari Ini | Semua follow-up pending lead itu **hilang** dari Hari Ini; header Chat tidak lagi menampilkan follow-up; tombol Tambah follow-up tidak tampil | S1 (trigger), S6d | | |
+| FU-07 | P2 | Lead Closing/Batal tidak bisa dipilih | Setelah FU-06 | Tambah follow-up → cari nama lead FU-06 | Lead itu **tidak muncul** di daftar pilihan | S6d | | |
+| FU-08 | P2 | Selesai dari header Chat | Lead dengan follow-up pending | Buka Chat → di header follow-up tap **Selesai** | Header menampilkan follow-up berikutnya (atau "Belum ada follow-up terjadwal") | S6d | | |
+| FU-09 | P2 | Follow-up otomatis lead baru | Pengaturan default | Kirim simulasi ke nomor baru → buka Chat | Header menampilkan follow-up terdekat: tanggal 3 hari lagi 09:00 · "Hari ke-3" | S1 (trigger) | | |
+
+### PIPE — Pipeline
+
+| ID | P | Skenario | Prasyarat | Langkah | Hasil yang diharapkan | Rujukan | Hasil | Catatan |
+|---|---|---|---|---|---|---|---|---|
+| PIPE-01 | P1 | Papan pipeline | Data seed | Buka tab Pipeline, geser ke samping | 6 kolom **Baru, Dihubungi, Negosiasi, DP, Closing, Batal** + jumlah per kolom; kartu: nama, kategori, paket, pax; kartu Corong penjualan | S7c | | |
+| PIPE-02 | P1 | Pindah lewat tombol | PIPE-01 | Kartu di Negosiasi → **Pindah** → **DP** | Kartu redup "Menyimpan…" lalu pindah ke kolom DP; jumlah kolom berubah; Aktivitas lead mencatat perubahan tahap | #8, S7c | | |
+| PIPE-03 | P2 | Pindah dengan seret | PIPE-01 | Tahan tombol **Seret** → geser ke kolom lain → lepas | Kartu pindah setelah tersimpan; lepas di kolom yang sama → tidak terjadi apa-apa | S7c | | |
+| PIPE-04 | P1 | Batal, bukan hapus | PIPE-01 | Kartu mana pun → Pindah → **Batal** | Kartu di kolom Batal (lead **tetap ada**, bisa dibuka & dipindah lagi); tidak ada tombol hapus di kartu | **A9**, S7c | | |
+| PIPE-05 | P2 | Ketuk kartu → Chat | PIPE-01 | Ketuk bagian nama kartu | Chat lead itu terbuka | S7c | | |
+| PIPE-06 | P2 | Badge Saran HOT di kartu | Ada lead Saran HOT (KAT-02) | Cari kartunya di Pipeline | Kartu menampilkan badge **Saran HOT**; kategori tetap WARM | S7a, A2 | | |
+
+### REKAP — Rekap & Export CSV
+
+| ID | P | Skenario | Prasyarat | Langkah | Hasil yang diharapkan | Rujukan | Hasil | Catatan |
+|---|---|---|---|---|---|---|---|---|
+| REKAP-01 | P2 | Tabel 11 kolom | Data seed | Buka tab Rekap, geser tabel ke samping | 11 kolom urut: **No, Nama, No Telp, Tanggal Masuk, Jenis Paket, Jumlah Pax, Daerah, Sumber, Kategori, Prioritas, Keterangan**; kolom Nama tetap terlihat saat digeser; titik hijau = "Diisi otomatis oleh sistem" | S8c | | |
+| REKAP-02 | P1 | Filter | Data seed | **Filter** → Kategori WARM + Tahap Dihubungi → **Lihat N hasil** | Hanya baris yang cocok; teks "N dari M"; jumlah "filter aktif" tampil; **Hapus filter** → semua baris kembali | S8c | | |
+| REKAP-03 | P2 | Cari nomor 08… = 62… | Data seed | Kotak cari: "081200000001" | Lead bernomor 6281200000001 ditemukan | S8a | | |
+| REKAP-04 | P2 | Rentang tanggal terbalik | Data seed | Filter Tanggal Masuk: Dari lebih besar dari Sampai | Pesan rentang tidak valid; hasil kosong | S8a | | |
+| REKAP-05 | P1 | Export CSV | Laptop; Data seed | (Opsional: pasang filter) → **Export CSV** → buka file di Excel / Google Sheets | File terunduh; isi = baris yang tampil (hasil filter); 11 kolom sama dengan tabel; nomor telepon utuh (bukan `6,28E+12`); huruf/tanda baca Indonesia terbaca benar | S8e | | |
+| REKAP-06 | P2 | Tap baris → Chat | Data seed | Tap satu baris | Chat lead itu terbuka | S8c | | |
+
+### TPL — Template Smart Reply
+
+| ID | P | Skenario | Prasyarat | Langkah | Hasil yang diharapkan | Rujukan | Hasil | Catatan |
+|---|---|---|---|---|---|---|---|---|
+| TPL-01 | P1 | Tambah template + Coba pesan | Login | Lainnya → Template Smart Reply → **Tambah template**: judul "Dokumen (uji)", kata kunci "paspor, dokumen", jawaban "Siapkan paspor min. 8 bulan kak {nama}" → **Simpan template** → kotak **Coba pesan**: "kak, paspor saya mati" | Template muncul di daftar (Aktif); Coba pesan menampilkan **Dokumen (uji)** dengan kata kunci "paspor" | #15–17, S9b | | |
+| TPL-02 | P1 | Template baru dipakai di Chat | Setelah TPL-01 | Kirim simulasi "Syarat paspornya apa saja kak?" ke nomor baru → buka chat → tap saran | Saran **Dokumen (uji)** muncul; tap → teks masuk kotak ketik dengan `{nama}` terisi bila nama ada; **tidak terkirim** sampai Kirim ditekan | **A1**, S9b | | |
+| TPL-03 | P2 | Ubah template | Setelah TPL-01 | Ketuk template → ubah jawaban → Simpan template | Jawaban baru tampil di daftar dan di saran berikutnya | S9b | | |
+| TPL-04 | P2 | Hapus template (2 langkah) | Setelah TPL-01 | Ketuk template → Hapus → konfirmasi "Hapus template ini? …" → **Hapus template** | Template hilang dari daftar; pesan lama yang memakai template tetap ada | S9b | | |
+| TPL-05 | P2 | Coba pesan tanpa kecocokan | Login | Coba pesan: "terima kasih kak" | "Tidak ada template yang cocok untuk pesan ini." | S9b | | |
+
+### RULE — Aturan Kategori
+
+| ID | P | Skenario | Prasyarat | Langkah | Hasil yang diharapkan | Rujukan | Hasil | Catatan |
+|---|---|---|---|---|---|---|---|---|
+| RULE-01 | P2 | Tampilan aturan | Data seed | Lainnya → Aturan Kategori | Tiga bagian: **Data lengkap → WARM** (aktif), **Kata kunci request khusus** (11 kata kunci seed), **Kata kunci minat (WARM)**; teks "WARM ke HOT selalu keputusan Anda." | #18–20, S9g | | |
+| RULE-02 | P2 | Tambah kata kunci request khusus | Lead WARM (ulangi IN-03 dengan nomor baru) | Ubah kata kunci request khusus → tambah "tongkat" → Simpan kata kunci → kirim simulasi "Ibu saya pakai tongkat kak" ke nomor itu | Request khusus terisi "tongkat"; Saran HOT muncul (kategori tetap WARM) | S9g, A2 | | Hapus "tongkat" setelah tes |
+| RULE-03 | P2 | Matikan kata kunci request khusus | Lead WARM baru | Matikan saklar request khusus → kirim simulasi "butuh kursi roda" → nyalakan lagi | Saat mati: Request khusus **tidak** terisi dan **tidak** ada Saran HOT | S4, S9g | | |
+| RULE-04 | P2 | Matikan Data lengkap → WARM | Login | Matikan saklar → kirim simulasi contoh "Paket + pax" (dengan Nama) ke nomor baru → nyalakan lagi | Lead baru **tetap COLD** walau data lengkap (kategori tidak diubah otomatis) | S3b, S9g | | |
+
+### SET — Pengaturan follow-up
+
+| ID | P | Skenario | Prasyarat | Langkah | Hasil yang diharapkan | Rujukan | Hasil | Catatan |
+|---|---|---|---|---|---|---|---|---|
+| SET-01 | P1 | Ubah hari & jam, berlaku untuk lead baru | Login | Lainnya → Pengaturan follow-up → Hari baru "10" → **+ Tambah** → jam **10:00** → **Simpan pengaturan** → kirim simulasi ke nomor baru → buka Chat lead baru & lead seed lama | Chip hari: 3, 5, 7, 10. Lead **baru**: follow-up jam 10:00 (Hari ke-3 …). Lead **lama**: jadwal tidak berubah | #21, S9h | | Kembalikan setelah tes (SET-04) |
+| SET-02 | P2 | Pilihan cepat memakai jam pengaturan | Setelah SET-01 | Tambah follow-up → lihat pilihan **Besok** & **3 hari lagi** | Jam yang tertulis **10:00** | S9h | | |
+| SET-03 | P2 | Validasi hari | Login | Tambah hari "0", "61", lalu hari yang sudah ada (mis. "5") | Ditolak dengan pesan "Hari harus antara 1 dan 60." (untuk 0 & 61) dan "Hari ke-5 sudah ada."; chip tidak bertambah | S9h | | |
+| SET-04 | P2 | Kembalikan ke default | Setelah SET-01 | **Kembalikan ke default (3, 5, 7 · 09:00)** → Simpan pengaturan | Hari 3, 5, 7 · jam 09:00 | S9h | | |
+
+### PKG — Jenis Paket
+
+| ID | P | Skenario | Prasyarat | Langkah | Hasil yang diharapkan | Rujukan | Hasil | Catatan |
+|---|---|---|---|---|---|---|---|---|
+| PKG-01 | P1 | Daftar & tambah paket | Data seed | Lainnya → Jenis Paket → **Tambah paket** "Plus Bali (uji)" → Simpan paket → buka Ubah data lead di Chat mana pun | Daftar: 6 paket seed (Hemat / Promo, Reguler, Plus Dubai, Plus Turkey, Plus Cairo, Haji) + Plus Bali (uji); paket baru ada di dropdown Jenis Paket | #22, S9i | | |
+| PKG-02 | P2 | Nama ganda ditolak | Login | Tambah paket "reguler" | Pesan `Paket "reguler" sudah ada.`; tidak tersimpan | S9i | | |
+| PKG-03 | P2 | Nonaktifkan paket | Setelah PKG-01 | Ubah paket Plus Bali (uji) → matikan Aktif → Simpan → buka dropdown Jenis Paket lead lain | Paket bertanda Nonaktif; **tidak** ada di dropdown lead (kecuali lead yang sedang memakainya) | S9i | | |
+| PKG-04 | P2 | Ubah urutan | Data seed | Tekan ▲ pada paket ke-2 | Paket naik ke posisi 1; urutan dropdown ikut berubah | S9i | | |
+| PKG-05 | P2 | Tidak ada hapus paket | Data seed | Cari tombol hapus di layar Jenis Paket | Tidak ada; tertulis "Paket tidak bisa dihapus, hanya dinonaktifkan." | S9i | | |
+
+### PWA — Pasang di HP & tampilan
+
+| ID | P | Skenario | Prasyarat | Langkah | Hasil yang diharapkan | Rujukan | Hasil | Catatan |
+|---|---|---|---|---|---|---|---|---|
+| PWA-01 | P1 | Pasang di Android | HP Android, Chrome | Menu ⋮ → **Install app** / **Add to Home screen** → buka dari layar utama | Ikon hijau **"U"** di layar utama; aplikasi terbuka **tanpa address bar**; bar status hijau | S10a | | |
+| PWA-02 | P2 | Pasang di iPhone | iPhone, Safari | Share → **Add to Home Screen** → buka | Ikon hijau "U" (tanpa pojok hitam/putih); terbuka tanpa address bar | S10a | | |
+| PWA-03 | P2 | Favicon | Laptop | Buka URL di tab browser | Tab menampilkan ikon hijau "U" | S10a | | |
+| PWA-04 | P1 | Tampilan HP 390px | HP | Buka Inbox, Chat, Hari Ini, Pipeline, Rekap, Lainnya | Tidak ada teks terpotong atau halaman bergeser ke samping (kecuali tabel Rekap & papan Pipeline yang memang digeser); tombol mudah ditekan | Definisi selesai | | |
+| PWA-05 | P2 | Tanpa mode offline | HP, aplikasi terpasang | Matikan internet → buka aplikasi | Halaman tidak bisa dimuat (tidak ada data lead tersimpan di HP; keputusan tanpa service worker) | S10a | | |
+
+### DEMO — Reset data demo (laptop peneliti)
+
+| ID | P | Skenario | Prasyarat | Langkah | Hasil yang diharapkan | Rujukan | Hasil | Catatan |
+|---|---|---|---|---|---|---|---|---|
+| DEMO-01 | P2 | Ekspor log saja | Laptop dengan `.env.local` | `pnpm demo:reset --export-only` | "✓ Login sebagai akun demo", "✓ Log diekspor: N aktivitas" + 2 file (JSON & CSV) di `demo-logs/`; "data demo TIDAK di-reset" | S9f | | |
+| DEMO-02 | P1 | Reset penuh | Sudah ada data uji (lead/template/paket tambahan) | `pnpm demo:reset` → ketik **RESET** → buka aplikasi | Log diekspor dulu, lalu "✓ Data demo di-reset" + ringkasan. Aplikasi: **25 lead**, 3 template, 6 paket; semua data uji hilang; Hari Ini kembali 2 / 7 / 6 | S9e, S9f | | |
+| DEMO-03 | P2 | Batal reset | Laptop | `pnpm demo:reset` → ketik "tidak" | "Dibatalkan. Data demo tidak diubah (log sudah tersimpan)." | S9f | | |
+| DEMO-04 | P2 | Tidak ada tombol reset di aplikasi | Login | Periksa Lainnya & semua menu | Tidak ada tombol reset/hapus data | S9 (perubahan desain #4) | | |
+| DEMO-05 | P1 | Semua data dummy | Setelah DEMO-02 | Export CSV Rekap (tanpa filter) → periksa nama & nomor | Nama fiktif (agen Rayyan Malik · Rihlah Nusantara Tour); nomor **6281200000001–025**; tidak ada data pelanggan asli | **A5**, S9e | | |
+
 ---
 
 ## 4. Ringkasan hasil
 
-*(Isi setelah pengujian selesai. Baris modul 10c-2 ditambahkan menyusul.)*
+*(Isi setelah pengujian selesai.)* Minimal semua kasus **P1** dites; P2 jika waktu cukup.
 
 | Modul | Jumlah kasus | P1 | P2 | Lulus | Gagal | Tidak dites |
 |---|---|---|---|---|---|---|
@@ -137,7 +233,16 @@ Template seed: **Harga paket** (harga, biaya, berapa, brp) · **Jadwal keberangk
 | KAT | 6 | 5 | 1 | | | |
 | DATA | 5 | 2 | 3 | | | |
 | LEAD | 5 | 3 | 2 | | | |
-| **Subtotal 10c-1** | **48** | **27** | **21** | | | |
+| FU | 9 | 4 | 5 | | | |
+| PIPE | 6 | 3 | 3 | | | |
+| REKAP | 6 | 2 | 4 | | | |
+| TPL | 5 | 2 | 3 | | | |
+| RULE | 4 | 0 | 4 | | | |
+| SET | 4 | 1 | 3 | | | |
+| PKG | 5 | 1 | 4 | | | |
+| PWA | 5 | 2 | 3 | | | |
+| DEMO | 5 | 2 | 3 | | | |
+| **Total** | **97** | **44** | **53** | | | |
 
 **Kasus gagal & tindak lanjut:**
 
@@ -151,13 +256,13 @@ Setiap aturan yang tidak boleh dilanggar (CLAUDE.md) dibuktikan oleh kasus berik
 
 | Aturan | Isi singkat | Kasus uji (functional) | Unit test pendukung |
 |---|---|---|---|
-| A1 | Sistem tidak pernah mengirim pesan sendiri | CHAT-06, SR-02 | `smart-reply-strip` hanya mengisi kotak ketik; `sendMessage.test.ts` |
-| A2 | COLD ↔ WARM otomatis; WARM → HOT selalu manual | IN-03, KAT-01, KAT-02, KAT-03, KAT-04, DATA-03 | `classifyLead.test.ts` (tidak pernah otomatis HOT) |
-| A3 | Input manual tidak ditimpa ekstraksi | DATA-01, DATA-02, DATA-03, KAT-06 | `mergeFields.test.ts`, `planLeadEdit.test.ts` |
+| A1 | Sistem tidak pernah mengirim pesan sendiri | CHAT-06, SR-02, TPL-02 | `sendMessage.test.ts` (kirim hanya lewat `POST /api/messages/send`) |
+| A2 | COLD ↔ WARM otomatis; WARM → HOT selalu manual | IN-03, KAT-01, KAT-02, KAT-03, KAT-04, DATA-03, PIPE-06 | `classifyLead.test.ts` (tidak pernah otomatis HOT) |
+| A3 | Input manual tidak ditimpa ekstraksi | DATA-01, DATA-02, DATA-03, KAT-06, LEAD-04 | `mergeFields.test.ts`, `planLeadEdit.test.ts` |
 | A4 | Mode mock, format payload Meta sama, lead simulasi tidak memanggil Meta | IN-01, CHAT-03 | `payload.test.ts`, `sendMessage.test.ts` (lead simulasi tidak menyentuh WabaClient), `simulateStatuses.test.ts` |
-| A5 | Semua data DUMMY | *menyusul 10c-2 (DEMO)* | `eval/` SHA-256 dataset dummy |
+| A5 | Semua data DUMMY | DEMO-05, DEMO-02 | `eval/` dataset dummy dibekukan (cek SHA-256) |
 | A6 | Logika inti = fungsi murni + unit test | — (dibuktikan oleh `pnpm test`, bukan functional) | seluruh `lib/**/*.test.ts` |
-| A7 | Semua WRITE lewat Route Handler | AUTH-04 *(+ menyusul 10c-2)* | — |
+| A7 | Semua WRITE lewat Route Handler | AUTH-04 (API ditolak tanpa login); semua aksi simpan di modul CHAT, KAT, DATA, LEAD, FU, PIPE, TPL, RULE, SET, PKG memakai route | — (ditinjau lewat kode `app/api/`) |
 | A8 | RLS aktif, service role hanya di server | AUTH-03, AUTH-04, CHAT-09 | — |
-| A9 | Tidak ada hapus lead (pakai Batal) | LEAD-05 *(+ PIPE menyusul 10c-2)* | — |
-| A10 | Tidak ada fitur di luar desain tanpa persetujuan | — (ditinjau lewat dokumen desain) | — |
+| A9 | Tidak ada hapus lead (pakai Batal) | LEAD-05, PIPE-04, DEMO-04 | — |
+| A10 | Tidak ada fitur di luar desain tanpa persetujuan | — (ditinjau lewat dokumen desain & catatan keputusan di CLAUDE.md) | — |
